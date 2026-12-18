@@ -1,10 +1,10 @@
 {
-  "versionCode": 24,
-  "versionName": "3.4",
+  "versionCode": 25,
+  "versionName": "3.5",
   "tamano": "2,3 MB",
   "apk": "https://raw.githubusercontent.com/BYRONBOYDCL/dival-actualizaciones/main/DistribuidoraDival.apk",
   "notas": [
-    "Aviso automático de nuevas versiones: actualiza desde la misma app",
-    "Suma Desh facturas: texto de cuadratura más angosto para WhatsApp"
+    "Suma Desh facturas: cada factura en su propio recuadro",
+    "Se quitó la cuadratura del día: solo van las facturas"
   ]
 }
