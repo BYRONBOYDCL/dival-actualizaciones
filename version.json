@@ -1,10 +1,10 @@
 {
-  "versionCode": 25,
-  "versionName": "3.5",
+  "versionCode": 26,
+  "versionName": "3.6",
   "tamano": "2,3 MB",
   "apk": "https://raw.githubusercontent.com/BYRONBOYDCL/dival-actualizaciones/main/DistribuidoraDival.apk",
   "notas": [
-    "Suma Desh facturas: cada factura en su propio recuadro",
-    "Se quitó la cuadratura del día: solo van las facturas"
+    "Suma Desh facturas: nuevo formato de WhatsApp, claro en cualquier teléfono",
+    "Cada factura: número y cliente juntos, productos y línea de separación"
   ]
 }
