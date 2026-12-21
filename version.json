@@ -1,12 +1,9 @@
 {
-  "versionCode": 27,
-  "versionName": "3.7",
+  "versionCode": 28,
+  "versionName": "3.8",
   "tamano": "2,3 MB",
   "apk": "https://raw.githubusercontent.com/BYRONBOYDCL/dival-actualizaciones/main/DistribuidoraDival.apk",
   "notas": [
-    "Saludos, pagos y mensajes del sistema ya no se cuentan como clientes",
-    "Mensajes repetidos y correcciones ya no se suman de más",
-    "Varios productos en una línea y productos de varias palabras se leen bien",
-    "Western: avisa números dictados sin coma; Terreno: pide kilos si el pedido viene en cajas"
+    "Suma Desh facturas: se quitó 'Valores de hoy' y los montos; quedan solo los datos para facturar"
   ]
 }
