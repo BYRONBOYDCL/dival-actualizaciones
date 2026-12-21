@@ -3,7 +3,7 @@
 // Solo se carga en la versión web; la app Android usa su propio puente.
 (function () {
   window.DIVAL_WEB = true;
-  var VERSION = '4.1';
+  var VERSION = '4.2';
 
   function aviso(t) {
     var d = document.createElement('div');

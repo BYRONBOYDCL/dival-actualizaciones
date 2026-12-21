@@ -285,6 +285,21 @@
   #barra { padding-top:calc(10px + env(safe-area-inset-top, 0px)); }
   body { padding-bottom:env(safe-area-inset-bottom, 0px); }
   #inicio { padding-top:env(safe-area-inset-top, 0px); }
+  /* Inicio compacto y fijo: todo cabe en la pantalla, sin desplazarse con el dedo */
+  #inicio { min-height:0 !important; height:100vh; height:100dvh; overflow:hidden; overscroll-behavior:none;
+            justify-content:center; gap:12px !important; padding:calc(10px + env(safe-area-inset-top, 0px)) 16px calc(10px + env(safe-area-inset-bottom, 0px)); }
+  #inicio .logo-grande { width:min(40vw, 165px, 21vh); }
+  #inicio .lic { margin:0 auto 2px; padding:7px 14px; font-size:13.5px; }
+  #inicio .menu { gap:8px; }
+  #inicio .opcion { min-height:0; padding:9px 14px 9px 10px; }
+  #inicio .opcion .ic { width:40px; height:40px; }
+  #inicio .autor { margin-top:-8px; }
+  @media (max-height:690px) {
+    #inicio { gap:8px !important; }
+    #inicio .opcion { padding:7px 12px 7px 10px; }
+    #inicio .opcion small { display:none; }
+  }
+  body.en-inicio { overflow:hidden; overscroll-behavior:none; }
   .tarjeta { border-radius:22px; }
   .opcion:active { border-color:rgba(229,57,53,.8); box-shadow:0 0 0 1px rgba(229,57,53,.6), 0 12px 30px rgba(229,57,53,.25); }
   h2 { letter-spacing:.14em; }
@@ -349,7 +364,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <a class="opcion" href="#desh"><span class="ic" data-ico="doc"></span><span class="tx"><b>Suma Desh facturas</b><small>Por cliente, para facturar</small></span><span class="fl" data-ico="next"></span></a>
     <a class="opcion" href="#cuenta"><span class="ic" data-ico="bank"></span><span class="tx"><b>Cuenta bancaria &amp; contacto</b><small>Depósitos y WhatsApp</small></span><span class="fl" data-ico="next"></span></a>
   </div>
-  <div class="version"><span id="verApp">Versión 4.1</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
+  <div class="version"><span id="verApp">Versión 4.2</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
   <div class="autor">Aplicación creada por Byron Boyd</div>
 </section>
 
@@ -654,6 +669,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var t = location.hash.replace('#', '');
     var en = !!TITULOS[t];
     document.getElementById('inicio').classList.toggle('oculta', en);
+    document.body.classList.toggle('en-inicio', !en);
     document.getElementById('barra').classList.toggle('oculta', !en);
     Array.prototype.forEach.call(document.querySelectorAll('main'), function (m) { m.classList.toggle('oculta', m.id !== 'tab-' + t); });
     if (en) document.getElementById('barraTitulo').textContent = TITULOS[t];
@@ -1114,7 +1130,7 @@ document.addEventListener('DOMContentLoaded', function () {
     caja = document.createElement('div'); caja.className = 'lic-fondo';
     caja.innerHTML = '<div class="lic-caja"><img src="logo_vertical.svg" alt="DIVAL">' +
       '<h3>' + (obligatorio ? (e.vence ? 'Tu licencia venció' : 'Activa DIVAL') : 'Renovar licencia') + '</h3>' +
-      '<p>' + (obligatorio ? 'Para seguir usando la app, ingresa el serial del mes.' : 'Licencia vigente hasta el ' + e.vence + '. Si ya tienes el serial del próximo mes, ingrésalo aquí.') + '</p>' +
+      '<p>' + (obligatorio ? 'Para seguir usando la app, ingresa el serial del mes. Te da 30 días desde hoy.' : 'Tu licencia vence el ' + e.vence + '. Si ingresas el serial nuevo ahora, se suman 30 días a los que te quedan.') + '</p>' +
       '<input id="licSerial" placeholder="DIVAL-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">' +
       '<div class="lic-err" id="licErr"></div>' +
       '<div class="botones"><button class="prim" id="licOk">Activar</button></div>' +
@@ -1125,7 +1141,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var r; try { r = JSON.parse(Android.activarSerial(inp.value)); } catch (x) { r = { error: 'No se pudo validar el serial.' }; }
       if (r.error) { caja.querySelector('#licErr').textContent = r.error; return; }
       caja.remove(); caja = null; pintar(r);
-      Android.copiar && aviso('Licencia activada hasta el ' + r.vence);
+      aviso('Licencia activada: quedan ' + r.dias + ' días (vence el ' + r.vence + ')');
     };
     var no = caja.querySelector('#licNo'); if (no) no.onclick = function () { caja.remove(); caja = null; };
   }
