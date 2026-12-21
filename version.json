@@ -1,9 +1,10 @@
 {
-  "versionCode": 28,
-  "versionName": "3.8",
+  "versionCode": 29,
+  "versionName": "3.9",
   "tamano": "2,3 MB",
   "apk": "https://raw.githubusercontent.com/BYRONBOYDCL/dival-actualizaciones/main/DistribuidoraDival.apk",
   "notas": [
-    "Suma Desh facturas: se quitó 'Valores de hoy' y los montos; quedan solo los datos para facturar"
+    "Suma pedidos: marca con ⭐ los clientes de una zona y la app suma solo esos",
+    "Los clientes sin ⭐ aparecen como 'No incluidos'"
   ]
 }
