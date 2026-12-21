@@ -262,7 +262,7 @@
         if (vistasConHora[huella]) { conteo.duplicadas++; supuestos.push('Mensaje repetido (misma hora y mismo texto), se contó una vez: "' + l + '"'); return; }
         vistasConHora[huella] = true;
       } else if (/\d/.test(n) && CLAVE.test(n)) {
-        var h2 = clave(l);
+        var h2 = (actual === null ? "" : actual) + "|" + clave(l);   // mismo texto bajo otro cliente no es duplicado
         if (vistasSinHora[h2]) revisar.push('"' + l + '" aparece repetida: se sumó dos veces. Si es un duplicado, bórrala.');
         vistasSinHora[h2] = true;
       }

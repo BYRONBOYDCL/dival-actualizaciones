@@ -35,8 +35,11 @@
     return { fecha: hoy, nota: 'La lista no trae fecha: se usó la de hoy.' };
   }
 
-  function contar(texto, hoy) {
+  // opciones.pendientes = true: los clientes con 👍 (ya entregados) NO se cuentan → "cuántos clientes van quedando".
+  // Sin esa opción, 👍 se cuenta (total del día). ❌ nunca se cuenta.
+  function contar(texto, hoy, opciones) {
     hoy = hoy || new Date();
+    var pendientes = !!(opciones && opciones.pendientes);
     var r = S.sumar(texto, { ignorarEstrella: true });
     var EQ = /❌/u, OK = /\u{1F44D}/u;
 
@@ -49,12 +52,14 @@
     });
     var sumados = {}; r.sumados.forEach(function (c) { sumados[clave(c)] = true; });
 
-    var lista = [], excluidos = [], ambiguos = [];
+    var lista = [], excluidos = [], ambiguos = [], entregados = [];
     r.recibidos.forEach(function (c) {
       var i = info[clave(c)];
       var soloX = i.x > 0 && !i.ok && !sumados[clave(c)];
       if (soloX) excluidos.push(c);
+      else if (pendientes && i.ok > 0 && !sumados[clave(c)]) entregados.push(c);   // todo lo suyo con 👍
       else {
+        if (pendientes && i.ok > 0) ambiguos.push(c + ' tiene líneas con 👍 y otras sin 👍: se contó como pendiente.');
         lista.push(c);
         if (i.x > 0) ambiguos.push(c + ' tiene una línea con ❌ y otras sin ❌: se contó. Revisa si se le entregó.');
       }
@@ -68,13 +73,16 @@
     lista.forEach(function (c) { var k = clave(c); if (vistos[k]) dup = true; vistos[k] = true; });
     var f = fechaLista(texto, hoy);
     return { fecha: f.fecha, notaFecha: f.nota, clientes: lista, total: lista.length, excluidos: excluidos, ambiguos: ambiguos,
+             pendientes: pendientes, entregados: entregados,
              control: { sinDuplicados: !dup, cuadra: lista.length === Object.keys(vistos).length } };
   }
 
   function comoTexto(r) {
-    var o = ['*CANTIDAD EXACTA DE CLIENTES — ' + fechaLarga(r.fecha) + '*', '', 'Contando cada cliente una sola vez y respetando el orden original:', ''];
+    var o = [(r.pendientes ? '*CLIENTES QUE QUEDAN POR ENTREGAR — ' : '*CANTIDAD EXACTA DE CLIENTES — ') + fechaLarga(r.fecha) + '*', '',
+             r.pendientes ? 'Sin contar los clientes con 👍 (ya entregados), en el orden original:' : 'Contando cada cliente una sola vez y respetando el orden original:', ''];
     r.clientes.forEach(function (c, i) { o.push((i + 1) + '. ' + c.replace(/\bAM\b/gi, '*AM* 🚨')); });
-    o.push('', '*TOTAL: ' + r.total + ' CLIENTES*');
+    o.push('', r.pendientes ? '*QUEDAN: ' + r.total + ' CLIENTES*' : '*TOTAL: ' + r.total + ' CLIENTES*');
+    if (r.pendientes && r.entregados.length) o.push('', '👍 Ya entregados (' + r.entregados.length + '): ' + r.entregados.join(', '));
     if (r.excluidos.length) o.push('', '❌ No contabilizados (no estaban en su domicilio): ' + r.excluidos.join(', '));
     if (r.ambiguos.length) { o.push('', 'Revisar:'); r.ambiguos.forEach(function (a) { o.push('• ' + a); }); }
     return o.join('\n');

@@ -1,10 +1,10 @@
 {
-  "versionCode": 33,
-  "versionName": "4.3",
+  "versionCode": 34,
+  "versionName": "4.4",
   "tamano": "2,3 MB",
   "apk": "https://raw.githubusercontent.com/BYRONBOYDCL/dival-actualizaciones/main/DistribuidoraDival.apk",
   "web": "https://byronboydcl.github.io/dival-actualizaciones/app/",
   "notas": [
-    "Suma pedidos: kanikama pedido en cajas (1 cj) se muestra como caja, no como unidad"
+    "Conteo de clientes: elige si los 👍 se cuentan (total del día) o no se cuentan (cuántos van quedando)"
   ]
 }

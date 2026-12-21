@@ -161,6 +161,13 @@
     border-radius:12px; padding:12px; outline:none; }
   input:focus { border-color:rgba(229,57,53,.7); box-shadow:0 0 0 4px rgba(229,57,53,.15); }
   #tPedido { min-height:130px; }
+  .modo-conteo { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:12px 0 2px; }
+  .modo-conteo button { display:flex; flex-direction:column; align-items:center; gap:3px; padding:11px 8px; border-radius:14px; color:#fff;
+                        background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.14); font-family:inherit; cursor:pointer; }
+  .modo-conteo button b { font-size:14.5px; font-weight:800; }
+  .modo-conteo button small { font-size:12px; opacity:.65; }
+  .modo-conteo button.on { background:linear-gradient(135deg, var(--rojo), var(--rojo2)); border-color:transparent; box-shadow:0 8px 22px rgba(229,57,53,.3); }
+  .modo-conteo button.on small { opacity:.9; }
   .seg { display:inline-flex; border:1px solid var(--borde); border-radius:12px; overflow:hidden; flex:0 0 auto; }
   .seg button { border:0; background:transparent; color:#fff; font-family:inherit; font-size:13px; font-weight:700; padding:10px 12px; min-height:44px; }
   .seg button.on { background:linear-gradient(135deg, var(--rojo), var(--rojo2)); }
@@ -364,7 +371,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <a class="opcion" href="#desh"><span class="ic" data-ico="doc"></span><span class="tx"><b>Suma Desh facturas</b><small>Por cliente, para facturar</small></span><span class="fl" data-ico="next"></span></a>
     <a class="opcion" href="#cuenta"><span class="ic" data-ico="bank"></span><span class="tx"><b>Cuenta bancaria &amp; contacto</b><small>Depósitos y WhatsApp</small></span><span class="fl" data-ico="next"></span></a>
   </div>
-  <div class="version"><span id="verApp">Versión 4.3</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
+  <div class="version"><span id="verApp">Versión 4.4</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
   <div class="autor">Aplicación creada por Byron Boyd</div>
 </section>
 
@@ -378,6 +385,10 @@ document.addEventListener('DOMContentLoaded', function () {
   <div class="tarjeta">
     <h2>Pega la lista del día</h2>
     <textarea id="cEntrada" placeholder="*Martes 4.890 / 2.990*&#10;250k desh cong wester&#10;1 desh delicias&#10;3 salmón delicias"></textarea>
+    <div class="modo-conteo" id="cModo">
+      <button data-m="todos"><b>👍 Sí se cuentan</b><small>Total del día</small></button>
+      <button data-m="pendientes"><b>👍 No se cuentan</b><small>Cuántos van quedando</small></button>
+    </div>
     <div class="botones">
       <button class="prim" id="cContar" data-ico="users">Contar</button>
       <button id="cPegar" data-ico="paste">Pegar</button>
@@ -915,12 +926,14 @@ document.addEventListener('DOMContentLoaded', function () {
   function contar() {
     try { localStorage.setItem('conteo_entrada', ent.value); } catch (e) {}
     if (!ent.value.trim()) { out.innerHTML = ''; return; }
-    var r = ultimo = C.contar(ent.value, new Date());
-    var h = '<div class="titulo-final">CANTIDAD EXACTA DE CLIENTES</div>';
+    var r = ultimo = C.contar(ent.value, new Date(), { pendientes: modo === 'pendientes' });
+    var h = '<div class="titulo-final">' + (r.pendientes ? 'CLIENTES QUE QUEDAN POR ENTREGAR' : 'CANTIDAD EXACTA DE CLIENTES') + '</div>';
     h += '<div class="tarjeta"><div class="fecha">' + esc(C.fechaLarga(r.fecha)) + '</div>' + (r.notaFecha ? '<div class="mini">' + esc(r.notaFecha) + '</div>' : '') +
-         '<div class="hero"><span>Total</span><b>' + r.total + '<small>clientes</small></b></div></div>';
-    h += '<div class="tarjeta"><h2>Clientes en orden de la lista</h2><ol class="clientes">' + r.clientes.map(function (c) { return '<li>' + nom(c) + '</li>'; }).join('') + '</ol>' +
-         '<div class="total"><span>TOTAL</span><b>' + r.total + '</b></div></div>';
+         '<div class="hero"><span>' + (r.pendientes ? 'Quedan' : 'Total') + '</span><b>' + r.total + '<small>clientes</small></b></div>' +
+         (r.pendientes ? '<div class="mini" style="text-align:center">Sin contar ' + r.entregados.length + ' ya entregados 👍</div>' : '') + '</div>';
+    h += '<div class="tarjeta"><h2>' + (r.pendientes ? 'Quedan por entregar' : 'Clientes en orden de la lista') + '</h2><ol class="clientes">' + r.clientes.map(function (c) { return '<li>' + nom(c) + '</li>'; }).join('') + '</ol>' +
+         '<div class="total"><span>' + (r.pendientes ? 'QUEDAN' : 'TOTAL') + '</span><b>' + r.total + '</b></div></div>';
+    if (r.pendientes && r.entregados.length) h += '<div class="tarjeta"><h2>👍 Ya entregados (' + r.entregados.length + ')</h2>' + r.entregados.map(nom).join(', ') + '</div>';
     if (r.excluidos.length) h += '<div class="tarjeta aviso"><h2>❌ No contabilizados</h2>No estaban en su domicilio y no se entregó: <b>' + r.excluidos.map(nom).join(', ') + '</b></div>';
     if (r.ambiguos.length) h += '<div class="tarjeta aviso"><h2>Revisar</h2><ul>' + r.ambiguos.map(function (a) { return '<li>' + nom(a) + '</li>'; }).join('') + '</ul></div>';
     h += '<div class="tarjeta"><h2>Control</h2><ul class="control">' +
@@ -932,6 +945,14 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('cCopiar').onclick = function () { var t = C.comoTexto(ultimo); if (window.Android) Android.copiar(t); else if (navigator.clipboard) navigator.clipboard.writeText(t).catch(function () {}); };
     document.getElementById('cCompartir').onclick = function () { var t = C.comoTexto(ultimo); if (window.Android) Android.compartir(t); };
   }
+  // Modo de conteo: 👍 se cuenta (total del día) o no se cuenta (cuántos van quedando). Se recuerda.
+  var modo = 'todos';
+  try { modo = localStorage.getItem('conteo_modo') || 'todos'; } catch (e) {}
+  function pintarModo() { Array.prototype.forEach.call(document.querySelectorAll('#cModo button'), function (b) { b.classList.toggle('on', b.dataset.m === modo); }); }
+  Array.prototype.forEach.call(document.querySelectorAll('#cModo button'), function (b) {
+    b.onclick = function () { modo = b.dataset.m; try { localStorage.setItem('conteo_modo', modo); } catch (e) {} pintarModo(); if (ent.value.trim()) contar(); };
+  });
+  pintarModo();
   document.getElementById('cContar').onclick = contar;
   document.getElementById('cPegar').onclick = function () {
     if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(function (t) { ent.value = t; contar(); }, function () { ent.focus(); });
