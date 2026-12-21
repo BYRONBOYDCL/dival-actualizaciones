@@ -1,11 +1,10 @@
 {
-  "versionCode": 32,
-  "versionName": "4.2",
+  "versionCode": 33,
+  "versionName": "4.3",
   "tamano": "2,3 MB",
   "apk": "https://raw.githubusercontent.com/BYRONBOYDCL/dival-actualizaciones/main/DistribuidoraDival.apk",
   "web": "https://byronboydcl.github.io/dival-actualizaciones/app/",
   "notas": [
-    "Licencia: 30 días contados desde que se ingresa el serial",
-    "Pantalla de inicio fija y más compacta"
+    "Suma pedidos: kanikama pedido en cajas (1 cj) se muestra como caja, no como unidad"
   ]
 }

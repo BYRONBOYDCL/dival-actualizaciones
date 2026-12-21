@@ -113,7 +113,9 @@
         else r.cajas = v; // "1 desh" = 1 caja de pollo
         break;
       case 'kanikama':
-        if (u === 'kg') { r.unid = v * 2; det = num(v) + ' kg'; } else r.unid = v;
+        if (u === 'kg') { r.unid = v * 2; det = num(v) + ' kg'; }
+        else if (u === 'cajas') r.cajas = v; // "1 cj kanikama" = 1 caja (no se convierte a unidades)
+        else r.unid = v;
         break;
       case 'camaron':
         if (u === 'cajas') r.unid = v * 10; else r.unid = v;
@@ -457,7 +459,7 @@
     if (p.nombre === 'Kanikama') return p.aportes.map(function (a) {
       var kg = kgPedidos(a);
       if (kg && Math.abs(a.cant.unid - kg * 2) < 1e-9) return a.cliente + ' (' + num(kg) + ' kg)'; // pedido en kilos: solo cliente y kilos
-      return a.cliente + ' ' + num(a.cant.unid) + (a.det.length ? ' [' + a.det.join(' + ') + ']' : '');
+      return a.cliente + ' ' + kaniTexto(a.cant, true) + (a.det.length ? ' [' + a.det.join(' + ') + ']' : '');
     }).join(' + ');
     if (p.nombre === 'Salmón con') return p.aportes.map(function (a) { return a.cliente + ' ' + textoCant(a.cant); }).join(' + ');
     return '';
@@ -469,21 +471,28 @@
     return t;
   }
 
+  // Kanikama: cajas y unidades por separado ("1 caja", "2 unidades", "1 caja + 2 unidades")
+  function kaniTexto(c, corto) {
+    var o = [];
+    if (c.cajas) o.push(num(c.cajas) + (c.cajas === 1 ? ' caja' : ' cajas'));
+    if (c.unid || !c.cajas) o.push(num(c.unid) + (corto ? ' unid.' : (c.unid === 1 ? ' unidad' : ' unidades')));
+    return o.join(' + ');
+  }
   // Kanikama: una línea por cliente, ej. { cliente: 'Oishi (1 kg)', cantidad: '2 unidades' }
   function lineasKanikama(p) {
     return p.aportes.map(function (a) {
       var kg = kgPedidos(a), u = a.cant.unid;
-      return { cliente: a.cliente + (kg ? ' (' + num(kg) + ' kg)' : ''), cantidad: num(u) + (u === 1 ? ' unidad' : ' unidades') };
+      return { cliente: a.cliente + (kg ? ' (' + num(kg) + ' kg)' : ''), cantidad: kaniTexto(a.cant) };
     });
   }
 
   function aporteTexto(p, a) {
-    if (p.nombre === 'Kanikama') { var kg = kgPedidos(a); if (kg && Math.abs(a.cant.unid - kg * 2) < 1e-9) return num(kg) + ' kg'; }
-    var base = p.nombre === 'Kanikama' ? num(a.cant.unid) + ' unid.' : textoCant(a.cant, p.camaron);
+    if (p.nombre === 'Kanikama') { var kg = kgPedidos(a); if (kg && !a.cant.cajas && Math.abs(a.cant.unid - kg * 2) < 1e-9) return num(kg) + ' kg'; }
+    var base = p.nombre === 'Kanikama' ? kaniTexto(a.cant, true) : textoCant(a.cant, p.camaron);
     return base + (a.det.length ? ' [' + a.det.join(' + ') + ']' : '');
   }
   function totalTexto(p) {
-    if (p.nombre === 'Kanikama') return num(p.cant.unid) + ' unidades';
+    if (p.nombre === 'Kanikama') return kaniTexto(p.cant);
     return textoCant(p.cant, p.camaron);
   }
   function marcaAM(t) { return t.replace(/\bAM\b/gi, '*AM* 🚨'); }
