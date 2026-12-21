@@ -1,11 +1,10 @@
 {
-  "versionCode": 30,
-  "versionName": "4.0",
+  "versionCode": 31,
+  "versionName": "4.1",
   "tamano": "2,3 MB",
   "apk": "https://raw.githubusercontent.com/BYRONBOYDCL/dival-actualizaciones/main/DistribuidoraDival.apk",
   "web": "https://byronboydcl.github.io/dival-actualizaciones/app/",
   "notas": [
-    "Nueva versión para iPhone: se instala desde Safari y se actualiza junto con Android",
-    "Página de descarga con las dos opciones (Android y iPhone)"
+    "Licencia mensual: la app muestra los días que quedan y pide el serial del mes al vencer"
   ]
 }

@@ -209,6 +209,24 @@
   tr.fila-det td, tr.con-det td { background:transparent !important; }
   tr.con-det td { padding-bottom:6px; }
 
+
+  /* ---- Licencia mensual (solo Android) ---- */
+  .lic { display:flex; align-items:center; justify-content:center; gap:8px; margin:-6px auto 16px; padding:9px 16px; border-radius:999px;
+         font:700 14px Inter,sans-serif; color:#a5d6a7; background:rgba(76,175,80,.12); border:1px solid rgba(76,175,80,.45); }
+  .lic.pronto { color:#ffd54f; background:rgba(255,193,7,.12); border-color:rgba(255,193,7,.5); }
+  .lic.vencida { color:#ff8a80; background:rgba(229,57,53,.14); border-color:rgba(229,57,53,.55); }
+  .lic-fondo { position:fixed; inset:0; z-index:70; background:rgba(0,0,0,.85); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+               display:flex; align-items:center; justify-content:center; padding:18px; }
+  .lic-caja { width:100%; max-width:420px; background:linear-gradient(180deg,#1c1c1f,#121214); border:1px solid rgba(255,255,255,.1);
+              border-radius:26px; padding:26px 22px 20px; text-align:center; position:relative; overflow:hidden; }
+  .lic-caja:before { content:""; position:absolute; left:0; right:0; top:0; height:4px; background:linear-gradient(90deg,var(--rojo2),var(--rojo),#ff7a6b); }
+  .lic-caja img { width:150px; margin:4px auto 14px; display:block; }
+  .lic-caja h3 { margin:0 0 6px; font-size:21px; font-weight:800; }
+  .lic-caja p { margin:0 0 16px; opacity:.75; font-size:14.5px; line-height:1.45; }
+  .lic-caja input { width:100%; text-align:center; font:800 19px Inter,sans-serif; letter-spacing:.08em; text-transform:uppercase; padding:15px 12px; }
+  .lic-err { color:#ff8a80; font-size:14px; min-height:20px; margin:10px 0 2px; }
+  .lic-caja .botones { margin-top:10px; }
+  .lic-caja .luego { background:none; border:0; color:#fff; opacity:.6; font:600 15px Inter,sans-serif; padding:12px; width:100%; }
   /* ---- Aviso de nueva versión ---- */
   .act-fondo { position:fixed; inset:0; z-index:60; background:rgba(0,0,0,.72); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
                display:flex; align-items:flex-end; justify-content:center; padding:14px; opacity:0; transition:opacity .25s; }
@@ -322,6 +340,7 @@ document.addEventListener('DOMContentLoaded', function () {
 </script>
 <section id="inicio">
   <img class="logo-grande" src="logo_vertical.svg" alt="DIVAL Distribuidora">
+  <button class="lic" id="licChip" hidden></button>
   <div class="menu">
     <a class="opcion" href="#suma"><span class="ic" data-ico="list"></span><span class="tx"><b>Suma pedidos</b><small>Carga del pre-reparto</small></span><span class="fl" data-ico="next"></span></a>
     <a class="opcion" href="#terreno"><span class="ic" data-ico="tag"></span><span class="tx"><b>Valores en terreno</b><small>Valor del pedido</small></span><span class="fl" data-ico="next"></span></a>
@@ -330,7 +349,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <a class="opcion" href="#desh"><span class="ic" data-ico="doc"></span><span class="tx"><b>Suma Desh facturas</b><small>Por cliente, para facturar</small></span><span class="fl" data-ico="next"></span></a>
     <a class="opcion" href="#cuenta"><span class="ic" data-ico="bank"></span><span class="tx"><b>Cuenta bancaria &amp; contacto</b><small>Depósitos y WhatsApp</small></span><span class="fl" data-ico="next"></span></a>
   </div>
-  <div class="version"><span id="verApp">Versión 4.0</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
+  <div class="version"><span id="verApp">Versión 4.1</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
   <div class="autor">Aplicación creada por Byron Boyd</div>
 </section>
 
@@ -1074,6 +1093,57 @@ document.addEventListener('DOMContentLoaded', function () {
   };
   // Revisión automática cada vez que se abre la app
   if (window.Android && Android.buscarActualizacion) setTimeout(function () { Android.buscarActualizacion(); }, 1200);
+})();
+</script>
+
+<script>
+// ---- Licencia mensual (solo app Android): muestra los días que quedan y pide el serial al vencer ----
+(function () {
+  if (!(window.Android && Android.licencia)) return;   // iPhone / vista previa: sin licencia
+  var chip = document.getElementById('licChip'), caja = null;
+  function leer() { try { return JSON.parse(Android.licencia()); } catch (e) { return { activa: false, dias: -1, vence: '' }; } }
+  function pintar(e) {
+    chip.hidden = false;
+    chip.className = 'lic' + (!e.activa ? ' vencida' : (e.dias <= 5 ? ' pronto' : ''));
+    chip.textContent = !e.activa ? (e.vence ? '🔒 Licencia vencida el ' + e.vence + ' · toca para renovar' : '🔒 Activa tu licencia')
+      : '🔑 ' + (e.dias === 1 ? 'Queda 1 día' : 'Quedan ' + e.dias + ' días') + ' · vence ' + e.vence;
+  }
+  function abrir(obligatorio) {
+    if (caja) return;
+    var e = leer();
+    caja = document.createElement('div'); caja.className = 'lic-fondo';
+    caja.innerHTML = '<div class="lic-caja"><img src="logo_vertical.svg" alt="DIVAL">' +
+      '<h3>' + (obligatorio ? (e.vence ? 'Tu licencia venció' : 'Activa DIVAL') : 'Renovar licencia') + '</h3>' +
+      '<p>' + (obligatorio ? 'Para seguir usando la app, ingresa el serial del mes.' : 'Licencia vigente hasta el ' + e.vence + '. Si ya tienes el serial del próximo mes, ingrésalo aquí.') + '</p>' +
+      '<input id="licSerial" placeholder="DIVAL-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">' +
+      '<div class="lic-err" id="licErr"></div>' +
+      '<div class="botones"><button class="prim" id="licOk">Activar</button></div>' +
+      (obligatorio ? '' : '<button class="luego" id="licNo">Cerrar</button>') + '</div>';
+    document.body.appendChild(caja);
+    var inp = caja.querySelector('#licSerial');
+    caja.querySelector('#licOk').onclick = function () {
+      var r; try { r = JSON.parse(Android.activarSerial(inp.value)); } catch (x) { r = { error: 'No se pudo validar el serial.' }; }
+      if (r.error) { caja.querySelector('#licErr').textContent = r.error; return; }
+      caja.remove(); caja = null; pintar(r);
+      Android.copiar && aviso('Licencia activada hasta el ' + r.vence);
+    };
+    var no = caja.querySelector('#licNo'); if (no) no.onclick = function () { caja.remove(); caja = null; };
+  }
+  function aviso(t) {
+    var d = document.createElement('div'); d.textContent = t;
+    d.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:80;background:#222;color:#fff;padding:12px 18px;border-radius:14px;font:600 15px Inter,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.5);max-width:86%;text-align:center';
+    document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2600);
+  }
+  function revisar() {
+    var e = leer(); pintar(e);
+    if (!e.activa) abrir(true);
+    return e;
+  }
+  chip.onclick = function () { var e = leer(); abrir(!e.activa); };
+  var e = revisar();
+  if (e.activa) aviso(e.dias === 1 ? 'Licencia: queda 1 día para renovar' : 'Licencia: quedan ' + e.dias + ' días para renovar');
+  // Si la app queda abierta y cambia el día, se vuelve a revisar al volver a ella
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) revisar(); });
 })();
 </script>
 </body>
