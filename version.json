@@ -1,10 +1,12 @@
 {
-  "versionCode": 26,
-  "versionName": "3.6",
+  "versionCode": 27,
+  "versionName": "3.7",
   "tamano": "2,3 MB",
   "apk": "https://raw.githubusercontent.com/BYRONBOYDCL/dival-actualizaciones/main/DistribuidoraDival.apk",
   "notas": [
-    "Suma Desh facturas: nuevo formato de WhatsApp, claro en cualquier teléfono",
-    "Cada factura: número y cliente juntos, productos y línea de separación"
+    "Saludos, pagos y mensajes del sistema ya no se cuentan como clientes",
+    "Mensajes repetidos y correcciones ya no se suman de más",
+    "Varios productos en una línea y productos de varias palabras se leen bien",
+    "Western: avisa números dictados sin coma; Terreno: pide kilos si el pedido viene en cajas"
   ]
 }
