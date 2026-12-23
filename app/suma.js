@@ -52,7 +52,7 @@
     var c = norm(cliente || '');
     var resto = n;
 
-    if (/\bsalmon/.test(n)) return { nombre: 'Salmón con', tipo: 'kg', resto: n };
+    if (/\bsalmon/.test(n)) return { nombre: 'Salmón con', tipo: 'salmon', resto: n };
     if (/\bkani/.test(n)) return { nombre: 'Kanikama', tipo: 'kanikama', resto: n };
     if (/\bcamaron/.test(n) || /\bjetro\b/.test(n)) {
       var esTino = /\b(teatinos|tino)\b/.test(c);
@@ -97,7 +97,7 @@
   // Convierte un ítem a cantidades {kg, cajas, unid} según su tipo.
   function medir(cl, n, cliente, supuestos) {
     var q = leerCantidad(cl.resto);
-    if (cl.tipo === 'desh' || cl.tipo === 'kg') {
+    if (cl.tipo === 'desh' || cl.tipo === 'kg' || cl.tipo === 'salmon') {
       var vp = variosPesos(cl.resto);
       if (vp) { q = vp; supuestos.push('"' + n.trim() + '" (' + cliente + '): ' + vp.n + ' pesos sumados = ' + num(vp.valor) + ' kg'); }
     }
@@ -107,6 +107,15 @@
     switch (cl.tipo) {
       case 'kg':
         if (u === 'cajas') r.cajas = v; else if (u === 'unid') r.unid = v; else r.kg = v;
+        break;
+      case 'salmon':
+        // Salmón (23-12-2026): "k/kg" = kilos, "un" = unidades. Sin unidad: con decimales o de 10 hacia arriba = kilos;
+        // un número entero menor a 10 ("1 salmon lovers", "2 salmon bonsai se") = unidades.
+        if (u === 'kg') r.kg = v;
+        else if (u === 'unid') r.unid = v;
+        else if (u === 'cajas') r.cajas = v;
+        else if (v % 1 === 0 && v < 10) r.unid = v;
+        else r.kg = v;
         break;
       case 'desh':
         if (u === 'kg' || (!u && v % 1 !== 0)) r.kg = v; // con decimales ("Desh 21.73") es peso en kg
