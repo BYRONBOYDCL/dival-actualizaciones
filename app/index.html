@@ -259,6 +259,8 @@
   #kMapa { height:280px; background:#111; }
   .k-pin { width:30px; height:30px; border-radius:50%; background:#e53935; color:#fff; font:800 14px/30px Inter,sans-serif; text-align:center; border:2px solid #fff; box-shadow:0 2px 8px rgba(0,0,0,.6); }
   .k-pin.ok { background:#43a047; } .k-pin.no { background:#555; } .k-pin.sig { background:#0288d1; transform:scale(1.15); }
+  .k-pin.fin { background:#ffb300; color:#111; font-size:15px; }
+  .cli.fin { border-style:dashed; border-color:#ffb300; }
   .k-pin.inicio { width:26px; height:26px; line-height:22px; background:#33ccff; font-size:10px; }
   .leaflet-container { font-family:Inter,sans-serif; background:#1a1a1a; }
   .k-osm { filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.85) saturate(.6); }
@@ -454,7 +456,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <a class="opcion" href="#desh"><span class="ic" data-ico="doc"></span><span class="tx"><b>Suma Desh facturas</b><small>Por cliente, para facturar</small></span><span class="fl" data-ico="next"></span></a>
     <a class="opcion" href="#cuenta"><span class="ic" data-ico="bank"></span><span class="tx"><b>Cuenta bancaria &amp; contacto</b><small>Depósitos y WhatsApp</small></span><span class="fl" data-ico="next"></span></a>
   </div>
-  <div class="version"><span id="verApp">Versión 5.1</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
+  <div class="version"><span id="verApp">Versión 5.2</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
   <div class="autor">Aplicación creada por Byron Boyd</div>
 </section>
 
@@ -1334,19 +1336,24 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   function espera(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
+  // Empresa: punto fijo donde termina siempre la ruta del día
+  function base() { var b = g('base_empresa', null); if (!b || !b.direccion) b = { nombre: 'DIVAL · Empresa', direccion: 'Los Heliotropos, Coquimbo' }; return b; }
+  function guardarBaseGeo(c, lat, lon) { var b = base(); b.lat = lat; b.lon = lon; b.geo = b.direccion; sv('base_empresa', b); return b; }
+
   // Dirección → coordenadas (OpenStreetMap). Se guarda en el cliente para no buscarla de nuevo.
-  function ubicar(c) {
+  function ubicar(c, guardar) {
+    var gg = guardar || guardarGeo;
     if (c.lat && c.geo === c.direccion) return Promise.resolve(c);
     var m = String(c.direccion || '').match(/(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/);   // coordenadas pegadas desde Google Maps
-    if (m) return Promise.resolve(guardarGeo(c, +m[1], +m[2]));
+    if (m) return Promise.resolve(gg(c, +m[1], +m[2]));
     var q = c.direccion + (/chile/i.test(c.direccion) ? '' : ', Chile');
     var url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=cl&viewbox=-71.75,-29.45,-70.85,-30.35&q=' + encodeURIComponent(q);
     return json(url).then(function (r) {
-      if (r && r[0]) return guardarGeo(c, +r[0].lat, +r[0].lon);
+      if (r && r[0]) return gg(c, +r[0].lat, +r[0].lon);
       // segundo intento: Photon
       return json('https://photon.komoot.io/api/?limit=1&lat=-29.95&lon=-71.3&q=' + encodeURIComponent(q)).then(function (p) {
         var f = p && p.features && p.features[0];
-        if (f) return guardarGeo(c, f.geometry.coordinates[1], f.geometry.coordinates[0]);
+        if (f) return gg(c, f.geometry.coordinates[1], f.geometry.coordinates[0]);
         throw new Error('no encontrada');
       });
     });
@@ -1359,11 +1366,11 @@ document.addEventListener('DOMContentLoaded', function () {
   // Orden local (respaldo si no hay servicio de rutas): vecino más cercano + mejora 2-opt, en línea recta
   function km(a, b) { var R = 6371, r = Math.PI / 180, dLa = (b.lat - a.lat) * r, dLo = (b.lon - a.lon) * r;
     var h = Math.sin(dLa / 2) * Math.sin(dLa / 2) + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLo / 2) * Math.sin(dLo / 2); return 2 * R * Math.asin(Math.sqrt(h)); }
-  function ordenLocal(inicio, ps) {
+  function ordenLocal(inicio, ps, fin) {
     var rest = ps.slice(), o = [], act = inicio;
     while (rest.length) { var bi = 0; rest.forEach(function (p, i) { if (km(act, p) < km(act, rest[bi])) bi = i; }); act = rest.splice(bi, 1)[0]; o.push(act); }
     var mejora = true, n = 0;
-    function largo(x) { var s = 0, a = inicio; x.forEach(function (p) { s += km(a, p); a = p; }); return s; }
+    function largo(x) { var s = 0, a = inicio; x.forEach(function (p) { s += km(a, p); a = p; }); if (fin && a) s += km(a, fin); return s; }
     while (mejora && n++ < 50) { mejora = false;
       for (var i = 0; i < o.length - 1; i++) for (var j = i + 1; j < o.length; j++) {
         var nuevo = o.slice(0, i).concat(o.slice(i, j + 1).reverse(), o.slice(j + 1));
@@ -1393,27 +1400,35 @@ document.addEventListener('DOMContentLoaded', function () {
       caja.texto('Buscando tu ubicación…');
       return miUbicacion().then(function (u) { return u; }, function (err) { aviso(err + ' Se partirá desde el primer cliente.', 3500); return null; });
     }).then(function (inicio) {
+      caja.texto('Ubicando la empresa (fin de la ruta)…');
+      var b = base();
+      return ubicar(b, guardarBaseGeo).then(function (x) { return { inicio: inicio, fin: x }; }, function () {
+        aviso('No se encontró en el mapa la dirección de la empresa (' + b.direccion + '). Corrígela en Más opciones.', 4500); return { inicio: inicio, fin: null }; });
+    }).then(function (q) {
+      var inicio = q.inicio, fin = q.fin;
       caja.texto('Calculando el orden más rápido…');
-      var pts = (inicio ? [inicio] : []).concat(listos);
+      var pts = (inicio ? [inicio] : []).concat(listos, fin ? [fin] : []);
       if (pts.length < 2) return { orden: listos, km: 0, min: 0 };
-      var url = 'https://router.project-osrm.org/trip/v1/driving/' + pts.map(function (p) { return p.lon.toFixed(6) + ',' + p.lat.toFixed(6); }).join(';') + '?source=first&roundtrip=false&overview=full&geometries=geojson';
+      var url = 'https://router.project-osrm.org/trip/v1/driving/' + pts.map(function (p) { return p.lon.toFixed(6) + ',' + p.lat.toFixed(6); }).join(';') + '?source=first' + (fin ? '&destination=last' : '') + '&roundtrip=false&overview=full&geometries=geojson';
       return json(url).then(function (o) {
         if (o.code !== 'Ok' || !o.trips || !o.trips[0]) throw new Error('sin ruta');
         var orden = pts.map(function (p, i) { return { p: p, w: o.waypoints[i].waypoint_index }; }).sort(function (a, b) { return a.w - b.w; }).map(function (x) { return x.p; });
         var legs = o.trips[0].legs || [], tramos = {};
         // tramo i va del punto i al i+1 del recorrido: se asigna al punto de llegada
-        orden.forEach(function (p, i) { if (i > 0 && legs[i - 1] && p.id) tramos[p.id] = { km: legs[i - 1].distance / 1000, min: legs[i - 1].duration / 60 }; });
+        orden.forEach(function (p, i) { var k = p === fin ? '__fin' : p.id; if (i > 0 && legs[i - 1] && k) tramos[k] = { km: legs[i - 1].distance / 1000, min: legs[i - 1].duration / 60 }; });
         var linea = ((o.trips[0].geometry || {}).coordinates || []);
         var paso = Math.max(1, Math.ceil(linea.length / 600));
         linea = linea.filter(function (c, i) { return i % paso === 0 || i === linea.length - 1; }).map(function (c) { return [+c[1].toFixed(5), +c[0].toFixed(5)]; });
         if (inicio) orden.shift();
-        return { orden: orden, km: o.trips[0].distance / 1000, min: o.trips[0].duration / 60, calles: true, tramos: tramos, linea: linea, inicio: inicio };
+        if (fin) orden = orden.filter(function (p) { return p !== fin; });
+        return { orden: orden, km: o.trips[0].distance / 1000, min: o.trips[0].duration / 60, calles: true, tramos: tramos, linea: linea, inicio: inicio, fin: fin };
       }).catch(function () {   // sin servicio de rutas: orden calculado en el teléfono, en línea recta
-        var x = ordenLocal(inicio || listos[0], inicio ? listos : listos.slice(1));
+        var x = ordenLocal(inicio || listos[0], inicio ? listos : listos.slice(1), fin);
         if (!inicio) x.orden.unshift(listos[0]);
         var tramos = {}, ant = inicio || x.orden[0];
         x.orden.forEach(function (p) { if (p !== ant) { var d = km(ant, p) * 1.3; tramos[p.id] = { km: d, min: d / 30 * 60 }; } ant = p; });
-        x.tramos = tramos; x.inicio = inicio; x.linea = (inicio ? [inicio] : []).concat(x.orden).map(function (p) { return [p.lat, p.lon]; });
+        if (fin) { var df = km(ant, fin) * 1.3; tramos.__fin = { km: df, min: df / 30 * 60 }; }
+        x.tramos = tramos; x.inicio = inicio; x.fin = fin; x.linea = (inicio ? [inicio] : []).concat(x.orden, fin ? [fin] : []).map(function (p) { return [p.lat, p.lon]; });
         return x;
       });
     }).then(function (res) {
@@ -1421,10 +1436,10 @@ document.addEventListener('DOMContentLoaded', function () {
       var nueva = rutaDia();
       nueva.ids = hechos.concat(res.orden.map(function (c) { return c.id; }), fallas.map(function (c) { return c.id; }));
       nueva.optimizada = true; nueva.km = res.km; nueva.min = res.min; nueva.calles = !!res.calles; nueva.sinUbicar = fallas.map(function (c) { return c.id; });
-      nueva.tramos = res.tramos || {}; nueva.linea = res.linea || []; nueva.inicio = res.inicio || null; nueva.hora = Date.now();
+      nueva.tramos = res.tramos || {}; nueva.linea = res.linea || []; nueva.inicio = res.inicio || null; nueva.fin = res.fin ? { lat: res.fin.lat, lon: res.fin.lon } : null; nueva.hora = Date.now();
       guardarRuta(nueva); vista = 'ruta'; pintar();
       if (fallas.length) aviso('No se encontró en el mapa: ' + fallas.map(function (c) { return c.nombre; }).join(', ') + '. Quedaron al final; revisa su dirección.', 5000);
-      else aviso('Ruta ordenada: ' + res.orden.length + ' clientes', 2500);
+      else aviso('Ruta ordenada: ' + res.orden.length + ' clientes' + (res.fin ? ' · termina en la empresa' : ''), 2500);
     }).catch(function (err) { caja.cerrar(); aviso('No se pudo ordenar la ruta: ' + (err && err.message ? err.message : err) + ' Revisa tu conexión.', 4500); });
   }
   function progreso(t) {
@@ -1471,9 +1486,15 @@ document.addEventListener('DOMContentLoaded', function () {
         t += (primero && !rd.inicio ? 0 : x.min * 60000); primero = false;
         etas[id] = { hora: hhmm(t), km: x.km }; t += 5 * 60000;
       });
+      var etaFin = rd.optimizada && pendientes.length && tr.__fin ? { hora: hhmm(t + tr.__fin.min * 60000), km: tr.__fin.km } : null;
       var conPunto = sel.map(porId).filter(function (c) { return c && c.lat; });
       if (window.L && conPunto.length) h += '<div class="tarjeta k-mapa-caja"><div id="kMapa"></div></div>';
       h += sel.map(function (id, i) { return tarjeta(porId(id), e, r, i + 1, id === sigId, true, (rd.sinUbicar || []).indexOf(id) >= 0, etas[id]); }).join('');
+      var bf = base();
+      h += '<div class="cli fin"><button class="cli-ir" data-irbase="1"><span class="ic">🏁</span><span style="min-width:0"><b>Fin de ruta: ' + esc(bf.nombre) + '</b><small>' + esc(bf.direccion) + '</small>' +
+        (pendientes.length ? '' : '<div class="cli-est" style="color:#ffb300">➡️ Volver a la empresa</div>') +
+        (etaFin ? '<div class="cli-eta">🕒 Llegada ≈ ' + etaFin.hora + ' · ' + etaFin.km.toFixed(1).replace('.', ',') + ' km</div>' : '') +
+        '</span></button><button class="cli-ed" data-edbase="1" aria-label="Editar empresa">' + ICO.edit + '</button></div>';
       lista.innerHTML = h;
       if (window.L && conPunto.length) dibujarMapa(rd, sel, e, sigId);
       document.getElementById('kOpt').onclick = optimizar;
@@ -1506,6 +1527,7 @@ document.addEventListener('DOMContentLoaded', function () {
       L.marker([c.lat, c.lon], { icon: L.divIcon({ className: '', html: '<div class="k-pin ' + cls + '">' + (i + 1) + '</div>', iconSize: [30, 30], iconAnchor: [15, 15] }) })
         .addTo(mapa).on('click', function () { irA(id); });
     });
+    if (rd.fin) { pts.push([rd.fin.lat, rd.fin.lon]); L.marker([rd.fin.lat, rd.fin.lon], { zIndexOffset: -100, icon: L.divIcon({ className: '', html: '<div class="k-pin fin">🏁</div>', iconSize: [30, 30], iconAnchor: [15, 15] }) }).addTo(mapa).on('click', irBase); }
     if (pts.length === 1) mapa.setView(pts[0], 15); else mapa.fitBounds(pts, { padding: [28, 28] });
   }
   function mover(id, d) {
@@ -1526,7 +1548,13 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!c.direccion) { editar(id); aviso('Agrega la dirección para poder abrir Waze'); return; }
     sv('ruta_actual', { id: id, fecha: hoy() });
     pintar();
-    var q = c.lat && c.geo === c.direccion ? 'll=' + c.lat + ',' + c.lon : 'q=' + encodeURIComponent(c.direccion);
+    abrirWaze(c.lat && c.geo === c.direccion ? 'll=' + c.lat + ',' + c.lon : 'q=' + encodeURIComponent(c.direccion));
+  }
+  function irBase() {
+    var b = base();
+    abrirWaze(b.lat && b.geo === b.direccion ? 'll=' + b.lat + ',' + b.lon : 'q=' + encodeURIComponent(b.direccion + (/chile/i.test(b.direccion) ? '' : ', Chile')));
+  }
+  function abrirWaze(q) {
     var app = 'waze://?' + q + '&navigate=yes';
     var web = 'https://waze.com/ul?' + q + '&navigate=yes';
     if (window.Android && !window.DIVAL_WEB) { location.href = app; return; }
@@ -1549,6 +1577,7 @@ document.addEventListener('DOMContentLoaded', function () {
       marcar(c.id, v); sv('ruta_actual', null); f.remove(); pintar(); aviso((v === 'ok' ? '👍 ' : '❌ ') + c.nombre);
       var rd = rutaDia(), e = estados(), sig = rd.ids.filter(function (id) { return !e[id] && porId(id); })[0];
       if (sig && rd.ids.indexOf(c.id) >= 0) setTimeout(function () { ofrecerSiguiente(sig); }, 400);
+      else if (rd.ids.indexOf(c.id) >= 0) setTimeout(ofrecerVuelta, 400);
     }
     f.querySelector('.si').onclick = function () { listo('ok'); };
     f.querySelector('.no').onclick = function () { listo('no'); };
@@ -1563,6 +1592,42 @@ document.addEventListener('DOMContentLoaded', function () {
     f.querySelector('#kSig').onclick = function () { f.remove(); irA(id); };
     f.querySelector('.luego').onclick = function () { f.remove(); };
     document.body.appendChild(f);
+  }
+
+  function ofrecerVuelta() {
+    var b = base(), f = document.createElement('div'); f.className = 'k-fondo';
+    f.innerHTML = '<div class="k-caja k-llegada"><div class="ic-big" style="font-size:34px">🏁</div><p style="margin:0 0 4px">Ruta del día terminada</p><h3>Volver a la empresa</h3><p>' + esc(b.direccion) + '</p>' +
+      '<div class="botones"><button class="prim" id="kVu">' + ICO.nav + 'Ir con Waze</button></div><button class="luego">Ahora no</button></div>';
+    f.querySelector('#kVu').onclick = function () { f.remove(); irBase(); };
+    f.querySelector('.luego').onclick = function () { f.remove(); };
+    document.body.appendChild(f);
+  }
+  function editarBase() {
+    var b = base(), f = document.createElement('div'); f.className = 'k-fondo';
+    f.innerHTML = '<div class="k-caja"><h3>🏁 Empresa (fin de ruta)</h3>' +
+      '<p class="ayuda">Todas las rutas del día terminan aquí. La app ordena los clientes para que el regreso también sea corto.</p>' +
+      '<label>Nombre</label><input id="kbN" value="' + esc(b.nombre) + '">' +
+      '<label>Dirección de la empresa</label><input id="kbD" value="' + esc(b.direccion) + '">' +
+      '<button class="luego" id="kbU" style="opacity:.9;color:#33ccff">📍 Estoy en la empresa: guardar mi ubicación</button>' +
+      (b.lat && b.geo === b.direccion ? '<div class="mini" style="text-align:center">Ubicada en el mapa ✓</div>' : '') +
+      '<div class="botones"><button class="prim" id="kbG">Guardar</button></div><button class="luego" id="kbX">Cancelar</button></div>';
+    document.body.appendChild(f);
+    f.querySelector('#kbX').onclick = function () { f.remove(); };
+    f.querySelector('#kbG').onclick = function () {
+      var n = f.querySelector('#kbN').value.trim() || 'DIVAL · Empresa', d = f.querySelector('#kbD').value.trim();
+      if (!d) { f.querySelector('#kbD').focus(); return; }
+      var x = base(); x.nombre = n; x.direccion = d; sv('base_empresa', x);
+      var rd = rutaDia(); rd.optimizada = false; rd.fin = null; rd.tramos = {}; rd.linea = []; guardarRuta(rd);
+      f.remove(); pintar(); aviso('Empresa actualizada. Vuelve a tocar "Ordenar mejor ruta".', 3000);
+    };
+    f.querySelector('#kbU').onclick = function () {
+      var bt = this; bt.textContent = 'Buscando tu ubicación…';
+      miUbicacion().then(function (u) {
+        var x = base(); x.nombre = f.querySelector('#kbN').value.trim() || x.nombre; x.direccion = f.querySelector('#kbD').value.trim() || x.direccion;
+        x.lat = u.lat; x.lon = u.lon; x.geo = x.direccion; sv('base_empresa', x);
+        f.remove(); pintar(); aviso('📍 Ubicación de la empresa guardada');
+      }, function (err) { bt.textContent = '📍 Estoy en la empresa: guardar mi ubicación'; aviso(err, 4000); });
+    };
   }
 
   // Agregar / editar / eliminar
@@ -1623,10 +1688,12 @@ document.addEventListener('DOMContentLoaded', function () {
       '<p class="ayuda">Si un nombre ya existe, se actualiza su dirección. También sirve para restaurar un respaldo.</p>' +
       '<div class="botones"><button class="prim" id="kfA">Agregar a la lista</button></div>' +
       '<div class="botones"><button id="kfC">' + ICO.copy + 'Copiar respaldo</button><button id="kfS">' + ICO.share + 'Compartir respaldo</button></div>' +
+      '<button class="luego" id="kfE" style="color:#ffb300">🏁 Empresa (fin de ruta): ' + esc(base().direccion) + '</button>' +
       '<button class="luego" id="kfH">Borrar las marcas de entrega de hoy</button>' +
       '<button class="luego" id="kfX">Cerrar</button></div>';
     document.body.appendChild(f);
     f.querySelector('#kfX').onclick = function () { f.remove(); };
+    f.querySelector('#kfE').onclick = function () { f.remove(); editarBase(); };
     f.querySelector('#kfA').onclick = function () {
       var t = db(), nuevos = 0, act = 0;
       f.querySelector('#kfV').value.split(/\r?\n/).forEach(function (l) {
@@ -1644,6 +1711,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
   lista.addEventListener('click', function (ev) {
     var t = ev.target.closest('[data-v]'); if (t) { vista = t.dataset.v; pintar(); return; }
+    if (ev.target.closest('[data-irbase]')) { irBase(); return; }
+    if (ev.target.closest('[data-edbase]')) { editarBase(); return; }
     var b = ev.target.closest('[data-ir],[data-ed],[data-sel],[data-sube],[data-baja]'); if (!b) return;
     if (b.dataset.ir) irA(b.dataset.ir); else if (b.dataset.sel) alternar(b.dataset.sel);
     else if (b.dataset.sube) mover(b.dataset.sube, -1); else if (b.dataset.baja) mover(b.dataset.baja, 1); else editar(b.dataset.ed);
