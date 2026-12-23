@@ -1,10 +1,11 @@
 {
-  "versionCode": 39,
-  "versionName": "4.9",
-  "tamano": "2,3 MB",
+  "versionCode": 40,
+  "versionName": "5.0",
+  "tamano": "2,4 MB",
   "apk": "https://raw.githubusercontent.com/BYRONBOYDCL/dival-actualizaciones/main/DistribuidoraDival.apk",
   "web": "https://byronboydcl.github.io/dival-actualizaciones/app/",
   "notas": [
-    "Nueva pestaña Clientes y rutas: base de clientes con dirección, abre Waze directo y marca entregado / no entregado"
+    "Clientes y rutas: elige los clientes del día y ordena la mejor ruta por calles",
+    "Mapa con paradas, hora estimada de llegada y siguiente cliente con Waze"
   ]
 }

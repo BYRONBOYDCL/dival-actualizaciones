@@ -14,6 +14,7 @@
 <link rel="icon" href="icono-192.png">
 <script src="web.js"></script>
 
+<link rel="stylesheet" href="lib/leaflet.css">
 <style>
   @font-face { font-family:"Inter"; font-weight:400; font-display:swap; src:url("fonts/inter-latin-400-normal.woff2") format("woff2"); }
   @font-face { font-family:"Inter"; font-weight:500 700; font-display:swap; src:url("fonts/inter-latin-600-normal.woff2") format("woff2"); }
@@ -234,6 +235,32 @@
   .cli-ir b { display:block; font-size:17px; font-weight:800; }
   .cli-ir small { display:block; font-size:13.5px; opacity:.7; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .cli-est { font-size:12px; font-weight:800; margin-top:4px; }
+  .cli-sel { width:50px; flex:0 0 auto; border:0; border-left:1px solid rgba(255,255,255,.08); background:none; color:#fff; cursor:pointer; font:700 24px Inter,sans-serif; }
+  .cli-sel svg { width:22px; height:22px; }
+  .cli-sel.on { background:linear-gradient(180deg,#ef4b46,#b71c1c); }
+  .cli-sel.quitar { opacity:.65; }
+  .cli.sig { border-color:#33ccff; box-shadow:0 0 0 1px #33ccff inset; }
+  .cli-num { font-size:18px; font-weight:900; color:#fff; }
+  .k-tabs { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:0 0 12px; padding:5px; border-radius:16px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); }
+  .k-tabs button { padding:11px 6px; border:0; border-radius:12px; background:none; color:#fff; font:700 14.5px Inter,sans-serif; opacity:.7; cursor:pointer; }
+  .k-tabs button.on { background:linear-gradient(135deg, var(--rojo), var(--rojo2)); opacity:1; }
+  .k-ruta-info b { display:block; font-size:17px; margin-bottom:4px; }
+  .k-ruta-info > span { font-size:14px; opacity:.8; }
+  .k-barra-ruta { position:sticky; bottom:calc(10px + env(safe-area-inset-bottom, 0px)); display:flex; align-items:center; justify-content:space-between; gap:10px;
+                  padding:10px 10px 10px 16px; border-radius:18px; background:rgba(20,20,22,.96); border:1px solid rgba(229,57,53,.5); box-shadow:0 10px 30px rgba(0,0,0,.6); margin-top:12px; }
+  .k-barra-ruta button { padding:12px 18px; flex:0 0 auto; width:auto; color:#fff; border:0; border-radius:14px; background:linear-gradient(135deg, var(--rojo), var(--rojo2)); font:800 15px Inter,sans-serif; }
+  .k-spin { width:44px; height:44px; margin:6px auto 0; border-radius:50%; border:4px solid rgba(255,255,255,.15); border-top-color:var(--rojo); animation:kGira 1s linear infinite; }
+  @keyframes kGira { to { transform:rotate(360deg); } }
+  .cli-eta { font-size:12.5px; opacity:.8; margin-top:3px; }
+  .cli-mover { display:flex; flex-direction:column; width:46px; flex:0 0 auto; border-left:1px solid rgba(255,255,255,.08); }
+  .cli-mover button { flex:1; border:0; background:none; color:#fff; opacity:.75; font-size:15px; cursor:pointer; }
+  .cli-mover button + button { border-top:1px solid rgba(255,255,255,.08); }
+  .k-mapa-caja { padding:0 !important; overflow:hidden; }
+  #kMapa { height:280px; background:#111; }
+  .k-pin { width:30px; height:30px; border-radius:50%; background:#e53935; color:#fff; font:800 14px/30px Inter,sans-serif; text-align:center; border:2px solid #fff; box-shadow:0 2px 8px rgba(0,0,0,.6); }
+  .k-pin.ok { background:#43a047; } .k-pin.no { background:#555; } .k-pin.sig { background:#0288d1; transform:scale(1.15); }
+  .k-pin.inicio { width:26px; height:26px; line-height:22px; background:#33ccff; font-size:10px; }
+  .leaflet-container { font-family:Inter,sans-serif; }
   .cli-ed { width:52px; flex:0 0 auto; border:0; border-left:1px solid rgba(255,255,255,.08); background:none; color:#fff; opacity:.7; cursor:pointer; }
   .cli-ed svg { width:20px; height:20px; }
   .cli-vacio { text-align:center; opacity:.7; padding:20px 10px; line-height:1.5; }
@@ -426,7 +453,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <a class="opcion" href="#desh"><span class="ic" data-ico="doc"></span><span class="tx"><b>Suma Desh facturas</b><small>Por cliente, para facturar</small></span><span class="fl" data-ico="next"></span></a>
     <a class="opcion" href="#cuenta"><span class="ic" data-ico="bank"></span><span class="tx"><b>Cuenta bancaria &amp; contacto</b><small>Depósitos y WhatsApp</small></span><span class="fl" data-ico="next"></span></a>
   </div>
-  <div class="version"><span id="verApp">Versión 4.9</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
+  <div class="version"><span id="verApp">Versión 5.0</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
   <div class="autor">Aplicación creada por Byron Boyd</div>
 </section>
 
@@ -567,6 +594,7 @@ document.addEventListener('DOMContentLoaded', function () {
   <div id="resultado"></div>
 </main>
 
+<script src="lib/leaflet.js"></script>
 <script src="suma.js"></script>
 <script src="western.js"></script>
 <script src="terreno.js"></script>
@@ -1263,9 +1291,10 @@ document.addEventListener('DOMContentLoaded', function () {
 })();
 </script>
 <script>
-// ---- Clientes y rutas: base de datos de clientes (en el teléfono), ruta en Waze y marca de entrega ----
+// ---- Clientes y rutas: base de clientes (en el teléfono), ruta del día optimizada, Waze y marca de entrega ----
 (function () {
   var lista = document.getElementById('kLista'), buscar = document.getElementById('kBuscar'), resumen = document.getElementById('kResumen');
+  var vista = 'todos';   // 'todos' | 'ruta'
   function g(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
   function sv(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function esc(t) { return String(t || '').replace(/[&<>"]/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
@@ -1273,44 +1302,232 @@ document.addEventListener('DOMContentLoaded', function () {
   function hoy() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function db() { return g('clientes_db', []); }
   function guardarDb(x) { sv('clientes_db', x); }
+  function porId(id) { return db().filter(function (x) { return x.id === id; })[0]; }
   function estados() { return g('entregas_' + hoy(), {}); }
   function marcar(id, v) { var e = estados(); if (v) e[id] = v; else delete e[id]; sv('entregas_' + hoy(), e); }
   function ruta() { var r = g('ruta_actual', null); return r && r.fecha === hoy() ? r : null; }
+  // Ruta del día: clientes elegidos (en orden) + datos de la optimización
+  function rutaDia() { var r = g('ruta_dia', null); if (!r || r.fecha !== hoy()) r = { fecha: hoy(), ids: [], optimizada: false, km: 0, min: 0 }; return r; }
+  function guardarRuta(r) { sv('ruta_dia', r); }
   function nuevoId() { return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
-  function aviso(t) {
+  function aviso(t, ms) {
     var d = document.createElement('div'); d.textContent = t;
     d.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:90;background:#222;color:#fff;padding:12px 18px;border-radius:14px;font:600 15px Inter,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.5);max-width:86%;text-align:center';
-    document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2400);
+    document.body.appendChild(d); setTimeout(function () { d.remove(); }, ms || 2400);
   }
 
+  // ---------- Internet y ubicación (Android usa su puente; iPhone / navegador usa fetch) ----------
+  var pend = {}, sec = 0;
+  window.__http = function (id, code, body) { var p = pend[id]; if (!p) return; delete pend[id]; if (code >= 200 && code < 300) { try { p.ok(JSON.parse(body)); } catch (e) { p.no('respuesta inválida'); } } else p.no('HTTP ' + code + ' ' + String(body).slice(0, 80)); };
+  window.__ubic = function (id, lat, lon, err) { var p = pend[id]; if (!p) return; delete pend[id]; if (err) p.no(err); else p.ok({ lat: lat, lon: lon }); };
+  function json(url) {
+    if (window.Android && Android.obtener) return new Promise(function (ok, no) { var id = 'h' + (++sec); pend[id] = { ok: ok, no: no }; Android.obtener(url, id); });
+    return fetch(url, { headers: { 'Accept-Language': 'es' } }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  }
+  function miUbicacion() {
+    if (window.Android && Android.ubicacion) return new Promise(function (ok, no) { var id = 'u' + (++sec); pend[id] = { ok: ok, no: no }; Android.ubicacion(id); });
+    return new Promise(function (ok, no) {
+      if (!navigator.geolocation) return no('Este teléfono no entrega ubicación.');
+      navigator.geolocation.getCurrentPosition(function (p) { ok({ lat: p.coords.latitude, lon: p.coords.longitude }); }, function () { no('No se pudo obtener la ubicación. Revisa que el GPS esté activo y el permiso dado.'); }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
+    });
+  }
+  function espera(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  // Dirección → coordenadas (OpenStreetMap). Se guarda en el cliente para no buscarla de nuevo.
+  function ubicar(c) {
+    if (c.lat && c.geo === c.direccion) return Promise.resolve(c);
+    var m = String(c.direccion || '').match(/(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/);   // coordenadas pegadas desde Google Maps
+    if (m) return Promise.resolve(guardarGeo(c, +m[1], +m[2]));
+    var q = c.direccion + (/chile/i.test(c.direccion) ? '' : ', Chile');
+    var url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=cl&viewbox=-71.75,-29.45,-70.85,-30.35&q=' + encodeURIComponent(q);
+    return json(url).then(function (r) {
+      if (r && r[0]) return guardarGeo(c, +r[0].lat, +r[0].lon);
+      // segundo intento: Photon
+      return json('https://photon.komoot.io/api/?limit=1&lat=-29.95&lon=-71.3&q=' + encodeURIComponent(q)).then(function (p) {
+        var f = p && p.features && p.features[0];
+        if (f) return guardarGeo(c, f.geometry.coordinates[1], f.geometry.coordinates[0]);
+        throw new Error('no encontrada');
+      });
+    });
+  }
+  function guardarGeo(c, lat, lon) {
+    var t = db(); t.forEach(function (x) { if (x.id === c.id) { x.lat = lat; x.lon = lon; x.geo = x.direccion; } }); guardarDb(t);
+    c.lat = lat; c.lon = lon; c.geo = c.direccion; return c;
+  }
+
+  // Orden local (respaldo si no hay servicio de rutas): vecino más cercano + mejora 2-opt, en línea recta
+  function km(a, b) { var R = 6371, r = Math.PI / 180, dLa = (b.lat - a.lat) * r, dLo = (b.lon - a.lon) * r;
+    var h = Math.sin(dLa / 2) * Math.sin(dLa / 2) + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLo / 2) * Math.sin(dLo / 2); return 2 * R * Math.asin(Math.sqrt(h)); }
+  function ordenLocal(inicio, ps) {
+    var rest = ps.slice(), o = [], act = inicio;
+    while (rest.length) { var bi = 0; rest.forEach(function (p, i) { if (km(act, p) < km(act, rest[bi])) bi = i; }); act = rest.splice(bi, 1)[0]; o.push(act); }
+    var mejora = true, n = 0;
+    function largo(x) { var s = 0, a = inicio; x.forEach(function (p) { s += km(a, p); a = p; }); return s; }
+    while (mejora && n++ < 50) { mejora = false;
+      for (var i = 0; i < o.length - 1; i++) for (var j = i + 1; j < o.length; j++) {
+        var nuevo = o.slice(0, i).concat(o.slice(i, j + 1).reverse(), o.slice(j + 1));
+        if (largo(nuevo) + 1e-9 < largo(o)) { o = nuevo; mejora = true; }
+      } }
+    return { orden: o, km: largo(o) * 1.3, min: largo(o) * 1.3 / 30 * 60 };
+  }
+
+  // Mejor ruta: ubica direcciones, toma la ubicación actual como partida y pide el orden por calles (OSRM)
+  function optimizar() {
+    var r = rutaDia(); if (r.ids.length < 2) { aviso('Elige al menos 2 clientes para ordenar la ruta'); return; }
+    var e = estados();
+    var ids = r.ids.filter(function (id) { return !e[id]; });               // solo los que faltan por entregar
+    var hechos = r.ids.filter(function (id) { return e[id]; });
+    var caja = progreso('Preparando la ruta…');
+    var cls = ids.map(porId).filter(Boolean), fallas = [], listos = [], k = 0;
+    var cadena = Promise.resolve();
+    cls.forEach(function (c) {
+      cadena = cadena.then(function () {
+        caja.texto('Buscando direcciones en el mapa… ' + (++k) + ' de ' + cls.length);
+        var ya = c.lat && c.geo === c.direccion;
+        return ubicar(c).then(function (x) { listos.push(x); }, function () { fallas.push(c); }).then(function () { return ya ? null : espera(1100); });
+      });
+    });
+    cadena.then(function () {
+      if (listos.length < 1) throw new Error('No se encontró ninguna dirección en el mapa.');
+      caja.texto('Buscando tu ubicación…');
+      return miUbicacion().then(function (u) { return u; }, function (err) { aviso(err + ' Se partirá desde el primer cliente.', 3500); return null; });
+    }).then(function (inicio) {
+      caja.texto('Calculando el orden más rápido…');
+      var pts = (inicio ? [inicio] : []).concat(listos);
+      if (pts.length < 2) return { orden: listos, km: 0, min: 0 };
+      var url = 'https://router.project-osrm.org/trip/v1/driving/' + pts.map(function (p) { return p.lon.toFixed(6) + ',' + p.lat.toFixed(6); }).join(';') + '?source=first&roundtrip=false&overview=full&geometries=geojson';
+      return json(url).then(function (o) {
+        if (o.code !== 'Ok' || !o.trips || !o.trips[0]) throw new Error('sin ruta');
+        var orden = pts.map(function (p, i) { return { p: p, w: o.waypoints[i].waypoint_index }; }).sort(function (a, b) { return a.w - b.w; }).map(function (x) { return x.p; });
+        var legs = o.trips[0].legs || [], tramos = {};
+        // tramo i va del punto i al i+1 del recorrido: se asigna al punto de llegada
+        orden.forEach(function (p, i) { if (i > 0 && legs[i - 1] && p.id) tramos[p.id] = { km: legs[i - 1].distance / 1000, min: legs[i - 1].duration / 60 }; });
+        var linea = ((o.trips[0].geometry || {}).coordinates || []);
+        var paso = Math.max(1, Math.ceil(linea.length / 600));
+        linea = linea.filter(function (c, i) { return i % paso === 0 || i === linea.length - 1; }).map(function (c) { return [+c[1].toFixed(5), +c[0].toFixed(5)]; });
+        if (inicio) orden.shift();
+        return { orden: orden, km: o.trips[0].distance / 1000, min: o.trips[0].duration / 60, calles: true, tramos: tramos, linea: linea, inicio: inicio };
+      }).catch(function () {   // sin servicio de rutas: orden calculado en el teléfono, en línea recta
+        var x = ordenLocal(inicio || listos[0], inicio ? listos : listos.slice(1));
+        if (!inicio) x.orden.unshift(listos[0]);
+        var tramos = {}, ant = inicio || x.orden[0];
+        x.orden.forEach(function (p) { if (p !== ant) { var d = km(ant, p) * 1.3; tramos[p.id] = { km: d, min: d / 30 * 60 }; } ant = p; });
+        x.tramos = tramos; x.inicio = inicio; x.linea = (inicio ? [inicio] : []).concat(x.orden).map(function (p) { return [p.lat, p.lon]; });
+        return x;
+      });
+    }).then(function (res) {
+      caja.cerrar();
+      var nueva = rutaDia();
+      nueva.ids = hechos.concat(res.orden.map(function (c) { return c.id; }), fallas.map(function (c) { return c.id; }));
+      nueva.optimizada = true; nueva.km = res.km; nueva.min = res.min; nueva.calles = !!res.calles; nueva.sinUbicar = fallas.map(function (c) { return c.id; });
+      nueva.tramos = res.tramos || {}; nueva.linea = res.linea || []; nueva.inicio = res.inicio || null; nueva.hora = Date.now();
+      guardarRuta(nueva); vista = 'ruta'; pintar();
+      if (fallas.length) aviso('No se encontró en el mapa: ' + fallas.map(function (c) { return c.nombre; }).join(', ') + '. Quedaron al final; revisa su dirección.', 5000);
+      else aviso('Ruta ordenada: ' + res.orden.length + ' clientes', 2500);
+    }).catch(function (err) { caja.cerrar(); aviso('No se pudo ordenar la ruta: ' + (err && err.message ? err.message : err) + ' Revisa tu conexión.', 4500); });
+  }
+  function progreso(t) {
+    var f = document.createElement('div'); f.className = 'k-fondo'; f.style.alignItems = 'center';
+    f.innerHTML = '<div class="k-caja" style="text-align:center"><div class="k-spin"></div><p id="kpT" style="margin:14px 0 4px">' + esc(t) + '</p></div>';
+    document.body.appendChild(f);
+    return { texto: function (x) { f.querySelector('#kpT').textContent = x; }, cerrar: function () { f.remove(); } };
+  }
+
+  // ---------- Pantalla ----------
+  function hhmm(t) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function tarjeta(c, e, r, num, siguiente, enRutaDia, sinUbicar, eta) {
+    var st = e[c.id], enRuta = r && r.id === c.id && !st;
+    var est = st === 'ok' ? '<div class="cli-est" style="color:#81c784">👍 Entregado hoy</div>' : st === 'no' ? '<div class="cli-est" style="color:#ff8a80">❌ No entregado hoy</div>' :
+              enRuta ? '<div class="cli-est" style="color:#ffb300">🚗 En ruta</div>' : siguiente ? '<div class="cli-est" style="color:#33ccff">➡️ Siguiente</div>' : '';
+    if (sinUbicar) est += '<div class="cli-est" style="color:#ffb300">⚠️ Dirección no encontrada en el mapa</div>';
+    if (eta && !st) est += '<div class="cli-eta">🕒 Llegada ≈ ' + eta.hora + (eta.km ? ' · ' + eta.km.toFixed(1).replace('.', ',') + ' km' : '') + '</div>';
+    return '<div class="cli' + (st ? ' ' + st : '') + (enRuta ? ' ruta' : '') + (siguiente && !enRuta ? ' sig' : '') + '">' +
+      '<button class="cli-ir" data-ir="' + c.id + '"><span class="ic">' + (num ? '<b class="cli-num">' + num + '</b>' : ICO.nav) + '</span><span style="min-width:0"><b>' + esc(c.nombre) + '</b><small>' + esc(c.direccion || 'Sin dirección') + '</small>' + est + '</span></button>' +
+      (vista === 'todos' ? '<button class="cli-sel' + (enRutaDia ? ' on' : '') + '" data-sel="' + c.id + '" aria-label="Elegir para la ruta">' + (enRutaDia ? ICO.check : ICO.plus) + '</button>' :
+                           '<span class="cli-mover"><button data-sube="' + c.id + '" aria-label="Subir">▲</button><button data-baja="' + c.id + '" aria-label="Bajar">▼</button></span>') +
+      '<button class="cli-ed" data-ed="' + c.id + '" aria-label="Editar">' + ICO.edit + '</button></div>';
+  }
   function pintar() {
     var todos = db().slice().sort(function (a, b) { return norm(a.nombre) < norm(b.nombre) ? -1 : 1; });
-    var e = estados(), r = ruta(), q = norm(buscar.value).trim();
+    var e = estados(), r = ruta(), rd = rutaDia(), q = norm(buscar.value).trim();
     var ok = 0, no = 0; Object.keys(e).forEach(function (k) { if (e[k] === 'ok') ok++; else if (e[k] === 'no') no++; });
     resumen.innerHTML = '<div><b>' + todos.length + '</b><span>Clientes</span></div><div class="ok"><b>' + ok + '</b><span>Entregados</span></div><div class="no"><b>' + no + '</b><span>No entregados</span></div>';
+    var sel = rd.ids.filter(porId);
+    var h = '<div class="k-tabs"><button data-v="todos" class="' + (vista === 'todos' ? 'on' : '') + '">Todos los clientes</button><button data-v="ruta" class="' + (vista === 'ruta' ? 'on' : '') + '">Ruta del día (' + sel.length + ')</button></div>';
+    if (vista === 'ruta') {
+      if (!sel.length) { lista.innerHTML = h + '<div class="tarjeta cli-vacio">No hay clientes en la ruta de hoy.<br>En <b>Todos los clientes</b> toca el <b>+</b> a la derecha de cada cliente para agregarlo.</div>'; return; }
+      var pendientes = sel.filter(function (id) { return !e[id]; });
+      h += '<div class="tarjeta k-ruta-info">' +
+        (rd.optimizada ? '<b>✅ Ruta ordenada</b><span>' + (rd.km ? (rd.calles ? '' : '≈ ') + rd.km.toFixed(1).replace('.', ',') + ' km · ' + (rd.calles ? '' : '≈ ') + Math.round(rd.min) + ' min de manejo' : '') + (rd.calles ? ' · por calles' : ' · estimado en línea recta') + '</span>'
+                       : '<b>Ruta sin ordenar</b><span>Toca "Ordenar mejor ruta" para que la app calcule el orden más rápido desde donde estás. También puedes moverlos con ▲▼.</span>') +
+        '<div class="botones"><button class="prim" id="kOpt">' + ICO.nav + 'Ordenar mejor ruta</button><button id="kLimpiarRuta" class="peligro">' + ICO.trash + 'Vaciar ruta</button></div>' +
+        '<div class="mini">' + pendientes.length + ' por entregar · ' + (sel.length - pendientes.length) + ' listos</div></div>';
+      var sigId = pendientes[0];
+      // Hora estimada de llegada: desde ahora, sumando manejo de cada tramo + 5 min de entrega por parada
+      var etas = {}, tr = rd.tramos || {}, t = Date.now(), primero = true;
+      if (rd.optimizada) pendientes.forEach(function (id) {
+        var x = tr[id]; if (!x) { primero = false; return; }
+        t += (primero && !rd.inicio ? 0 : x.min * 60000); primero = false;
+        etas[id] = { hora: hhmm(t), km: x.km }; t += 5 * 60000;
+      });
+      var conPunto = sel.map(porId).filter(function (c) { return c && c.lat; });
+      if (window.L && conPunto.length) h += '<div class="tarjeta k-mapa-caja"><div id="kMapa"></div></div>';
+      h += sel.map(function (id, i) { return tarjeta(porId(id), e, r, i + 1, id === sigId, true, (rd.sinUbicar || []).indexOf(id) >= 0, etas[id]); }).join('');
+      lista.innerHTML = h;
+      if (window.L && conPunto.length) dibujarMapa(rd, sel, e, sigId);
+      document.getElementById('kOpt').onclick = optimizar;
+      document.getElementById('kLimpiarRuta').onclick = function () { if (!confirm('¿Vaciar la ruta de hoy? Los clientes siguen en tu lista.')) return; guardarRuta({ fecha: hoy(), ids: [], optimizada: false }); pintar(); };
+      return;
+    }
     var vis = todos.filter(function (c) { return !q || norm(c.nombre + ' ' + c.direccion).indexOf(q) >= 0; });
-    if (!todos.length) { lista.innerHTML = '<div class="tarjeta cli-vacio">Aún no hay clientes.<br>Toca <b>Nuevo cliente</b> para agregar el primero, o <b>Más opciones → Agregar varios</b> para pegar una lista.</div>'; return; }
-    if (!vis.length) { lista.innerHTML = '<div class="tarjeta cli-vacio">No hay clientes que coincidan con la búsqueda.</div>'; return; }
-    lista.innerHTML = vis.map(function (c) {
-      var st = e[c.id], enRuta = r && r.id === c.id && !st;
-      var est = st === 'ok' ? '<div class="cli-est" style="color:#81c784">👍 Entregado hoy</div>' : st === 'no' ? '<div class="cli-est" style="color:#ff8a80">❌ No entregado hoy</div>' : enRuta ? '<div class="cli-est" style="color:#ffb300">🚗 En ruta</div>' : '';
-      return '<div class="cli' + (st ? ' ' + st : '') + (enRuta ? ' ruta' : '') + '" data-id="' + c.id + '">' +
-        '<button class="cli-ir" data-ir="' + c.id + '"><span class="ic">' + ICO.nav + '</span><span style="min-width:0"><b>' + esc(c.nombre) + '</b><small>' + esc(c.direccion || 'Sin dirección') + '</small>' + est + '</span></button>' +
-        '<button class="cli-ed" data-ed="' + c.id + '" aria-label="Editar">' + ICO.edit + '</button></div>';
-    }).join('');
+    if (!todos.length) { lista.innerHTML = h + '<div class="tarjeta cli-vacio">Aún no hay clientes.<br>Toca <b>Nuevo cliente</b> para agregar el primero, o <b>Más opciones → Agregar varios</b> para pegar una lista.</div>'; return; }
+    if (!vis.length) { lista.innerHTML = h + '<div class="tarjeta cli-vacio">No hay clientes que coincidan con la búsqueda.</div>'; return; }
+    h += '<div class="mini" style="margin:0 4px 10px">Toca <b>+</b> para agregar el cliente a la ruta del día.</div>';
+    h += vis.map(function (c) { return tarjeta(c, e, r, 0, false, rd.ids.indexOf(c.id) >= 0); }).join('');
+    if (sel.length) h += '<div class="k-barra-ruta"><span><b>' + sel.length + '</b> en la ruta de hoy</span><button class="prim" id="kVerRuta">Ver ruta ›</button></div>';
+    lista.innerHTML = h;
+    var vr = document.getElementById('kVerRuta'); if (vr) vr.onclick = function () { vista = 'ruta'; pintar(); window.scrollTo(0, 0); };
+  }
+  var mapa = null;
+  function dibujarMapa(rd, sel, e, sigId) {
+    try { if (mapa) { mapa.remove(); mapa = null; } } catch (x) {}
+    var div = document.getElementById('kMapa'); if (!div) return;
+    mapa = L.map(div, { zoomControl: false, attributionControl: true });
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '© OpenStreetMap © CARTO' }).addTo(mapa);
+    var pts = [];
+    if (rd.linea && rd.linea.length > 1) L.polyline(rd.linea, { color: '#e53935', weight: 5, opacity: .9 }).addTo(mapa);
+    if (rd.inicio) { pts.push([rd.inicio.lat, rd.inicio.lon]); L.marker([rd.inicio.lat, rd.inicio.lon], { icon: L.divIcon({ className: '', html: '<div class="k-pin inicio">●</div>', iconSize: [26, 26], iconAnchor: [13, 13] }) }).addTo(mapa); }
+    sel.forEach(function (id, i) {
+      var c = porId(id); if (!c || !c.lat) return;
+      var cls = e[id] === 'ok' ? 'ok' : e[id] === 'no' ? 'no' : id === sigId ? 'sig' : '';
+      pts.push([c.lat, c.lon]);
+      L.marker([c.lat, c.lon], { icon: L.divIcon({ className: '', html: '<div class="k-pin ' + cls + '">' + (i + 1) + '</div>', iconSize: [30, 30], iconAnchor: [15, 15] }) })
+        .addTo(mapa).on('click', function () { irA(id); });
+    });
+    if (pts.length === 1) mapa.setView(pts[0], 15); else mapa.fitBounds(pts, { padding: [28, 28] });
+  }
+  function mover(id, d) {
+    var rd = rutaDia(), i = rd.ids.indexOf(id), j = i + d;
+    if (i < 0 || j < 0 || j >= rd.ids.length) return;
+    rd.ids.splice(j, 0, rd.ids.splice(i, 1)[0]);
+    rd.optimizada = false; rd.tramos = {}; rd.linea = []; guardarRuta(rd); pintar();
+  }
+  function alternar(id) {
+    var rd = rutaDia(), i = rd.ids.indexOf(id);
+    if (i >= 0) rd.ids.splice(i, 1); else rd.ids.push(id);
+    rd.optimizada = false; guardarRuta(rd); pintar();
   }
 
   // Abrir Waze con la dirección del cliente
   function irA(id) {
-    var c = db().filter(function (x) { return x.id === id; })[0]; if (!c) return;
+    var c = porId(id); if (!c) return;
     if (!c.direccion) { editar(id); aviso('Agrega la dirección para poder abrir Waze'); return; }
     sv('ruta_actual', { id: id, fecha: hoy() });
     pintar();
-    var q = encodeURIComponent(c.direccion);
-    var app = 'waze://?q=' + q + '&navigate=yes';                     // abre la app Waze y empieza la ruta de una
-    var web = 'https://waze.com/ul?q=' + q + '&navigate=yes';
-    if (window.Android && !window.DIVAL_WEB) { location.href = app; return; }   // Android: directo a la app Waze
-    // iPhone / navegador: intenta la app; si no está instalada, abre Waze web
+    var q = c.lat && c.geo === c.direccion ? 'll=' + c.lat + ',' + c.lon : 'q=' + encodeURIComponent(c.direccion);
+    var app = 'waze://?' + q + '&navigate=yes';
+    var web = 'https://waze.com/ul?' + q + '&navigate=yes';
+    if (window.Android && !window.DIVAL_WEB) { location.href = app; return; }
     var salio = false, t0 = Date.now();
     var oculto = function () { if (document.hidden) salio = true; };
     document.addEventListener('visibilitychange', oculto);
@@ -1318,31 +1535,48 @@ document.addEventListener('DOMContentLoaded', function () {
     setTimeout(function () { document.removeEventListener('visibilitychange', oculto); if (!salio && Date.now() - t0 < 3000) location.href = web; }, 1600);
   }
 
-  // Al volver de Waze: ¿se entregó?
+  // Al volver de Waze: ¿se entregó? Luego ofrece ir al siguiente de la ruta
   function preguntarLlegada() {
     var r = ruta(); if (!r || estados()[r.id] || document.querySelector('.k-fondo')) return;
-    var c = db().filter(function (x) { return x.id === r.id; })[0]; if (!c) return;
+    var c = porId(r.id); if (!c) return;
     var f = document.createElement('div'); f.className = 'k-fondo';
     f.innerHTML = '<div class="k-caja k-llegada"><div class="ic-big">' + ICO.pin + '</div><h3>' + esc(c.nombre) + '</h3><p>' + esc(c.direccion) + '</p>' +
       '<div class="k-sino"><button class="si">👍 Entregado</button><button class="no">❌ No entregado</button></div>' +
       '<button class="luego">Todavía no llego</button></div>';
-    f.querySelector('.si').onclick = function () { marcar(c.id, 'ok'); sv('ruta_actual', null); f.remove(); pintar(); aviso('👍 ' + c.nombre + ': entregado'); };
-    f.querySelector('.no').onclick = function () { marcar(c.id, 'no'); sv('ruta_actual', null); f.remove(); pintar(); aviso('❌ ' + c.nombre + ': no entregado'); };
+    function listo(v) {
+      marcar(c.id, v); sv('ruta_actual', null); f.remove(); pintar(); aviso((v === 'ok' ? '👍 ' : '❌ ') + c.nombre);
+      var rd = rutaDia(), e = estados(), sig = rd.ids.filter(function (id) { return !e[id] && porId(id); })[0];
+      if (sig && rd.ids.indexOf(c.id) >= 0) setTimeout(function () { ofrecerSiguiente(sig); }, 400);
+    }
+    f.querySelector('.si').onclick = function () { listo('ok'); };
+    f.querySelector('.no').onclick = function () { listo('no'); };
+    f.querySelector('.luego').onclick = function () { f.remove(); };
+    document.body.appendChild(f);
+  }
+  function ofrecerSiguiente(id) {
+    var c = porId(id); if (!c) return;
+    var f = document.createElement('div'); f.className = 'k-fondo';
+    f.innerHTML = '<div class="k-caja k-llegada"><div class="ic-big">' + ICO.nav + '</div><p style="margin:0 0 4px">Siguiente cliente de la ruta</p><h3>' + esc(c.nombre) + '</h3><p>' + esc(c.direccion) + '</p>' +
+      '<div class="botones"><button class="prim" id="kSig">' + ICO.nav + 'Ir con Waze</button></div><button class="luego">Ahora no</button></div>';
+    f.querySelector('#kSig').onclick = function () { f.remove(); irA(id); };
     f.querySelector('.luego').onclick = function () { f.remove(); };
     document.body.appendChild(f);
   }
 
   // Agregar / editar / eliminar
   function editar(id) {
-    var todos = db(), c = todos.filter(function (x) { return x.id === id; })[0] || { id: null, nombre: '', direccion: '', nota: '' };
+    var c = porId(id) || { id: null, nombre: '', direccion: '', nota: '' };
     var st = c.id ? estados()[c.id] : null;
     var f = document.createElement('div'); f.className = 'k-fondo';
     f.innerHTML = '<div class="k-caja"><h3>' + (c.id ? 'Editar cliente' : 'Nuevo cliente') + '</h3>' +
       '<label>Nombre del cliente</label><input id="kfN" value="' + esc(c.nombre) + '" placeholder="Ej. Crunchy Florida">' +
       '<label>Dirección del local</label><input id="kfD" value="' + esc(c.direccion) + '" placeholder="Ej. Av. Costanera 1234, Coquimbo">' +
       '<label>Nota (opcional)</label><input id="kfO" value="' + esc(c.nota) + '" placeholder="Ej. entregar por atrás, horario">' +
+      (c.id ? '<button class="luego" id="kfU" style="opacity:.9;color:#33ccff">📍 Estoy en el local: guardar mi ubicación como la del cliente</button>' +
+              (c.lat ? '<div class="mini" style="text-align:center">Ubicado en el mapa ✓</div>' : '') : '') +
       '<div class="botones"><button class="prim" id="kfG">Guardar</button>' + (c.id ? '<button class="peligro" id="kfB">Eliminar</button>' : '') + '</div>' +
-      (c.id ? '<div class="botones"><button id="kfOk">👍 Marcar entregado</button><button id="kfNo">❌ No entregado</button></div>' +
+      (c.id && rutaDia().ids.indexOf(c.id) >= 0 ? '<button class="luego" id="kfQ">Quitar de la ruta de hoy</button>' : '') +
+      (c.id ? '<div class="botones"><button id="kfOk">👍 Entregado</button><button id="kfNo">❌ No entregado</button></div>' +
               (st ? '<button class="luego" id="kfR">Quitar marca de hoy</button>' : '') : '') +
       '<button class="luego" id="kfX">Cancelar</button></div>';
     document.body.appendChild(f);
@@ -1357,13 +1591,23 @@ document.addEventListener('DOMContentLoaded', function () {
       guardarDb(t); cerrar(); pintar(); aviso(c.id ? 'Cliente actualizado' : 'Cliente agregado');
     };
     if (c.id) {
+      f.querySelector('#kfU').onclick = function () {
+        var b = this; b.textContent = 'Buscando tu ubicación…';
+        miUbicacion().then(function (u) {
+          var t = db(); t.forEach(function (x) { if (x.id === c.id) { x.lat = u.lat; x.lon = u.lon; x.geo = x.direccion = f.querySelector('#kfD').value.trim() || x.direccion; } }); guardarDb(t);
+          cerrar(); pintar(); aviso('📍 Ubicación de ' + c.nombre + ' guardada');
+        }, function (err) { b.textContent = '📍 Estoy en el local: guardar mi ubicación como la del cliente'; aviso(err, 4000); });
+      };
       f.querySelector('#kfB').onclick = function () {
         if (!confirm('¿Eliminar a ' + c.nombre + ' de la lista de clientes?')) return;
-        guardarDb(db().filter(function (x) { return x.id !== c.id; })); marcar(c.id, null); cerrar(); pintar(); aviso('Cliente eliminado');
+        guardarDb(db().filter(function (x) { return x.id !== c.id; })); marcar(c.id, null);
+        var rd = rutaDia(); rd.ids = rd.ids.filter(function (x) { return x !== c.id; }); guardarRuta(rd);
+        cerrar(); pintar(); aviso('Cliente eliminado');
       };
       f.querySelector('#kfOk').onclick = function () { marcar(c.id, 'ok'); cerrar(); pintar(); };
       f.querySelector('#kfNo').onclick = function () { marcar(c.id, 'no'); cerrar(); pintar(); };
       var r = f.querySelector('#kfR'); if (r) r.onclick = function () { marcar(c.id, null); cerrar(); pintar(); };
+      var qq = f.querySelector('#kfQ'); if (qq) qq.onclick = function () { var rd = rutaDia(); rd.ids = rd.ids.filter(function (x) { return x !== c.id; }); guardarRuta(rd); cerrar(); pintar(); };
     }
   }
 
@@ -1376,7 +1620,7 @@ document.addEventListener('DOMContentLoaded', function () {
       '<textarea id="kfV" placeholder="Nombre | Dirección | Nota&#10;Crunchy Florida | Av. Florida 123, La Serena&#10;Bonsai | Calle Larga 45, Coquimbo"></textarea>' +
       '<p class="ayuda">Si un nombre ya existe, se actualiza su dirección. También sirve para restaurar un respaldo.</p>' +
       '<div class="botones"><button class="prim" id="kfA">Agregar a la lista</button></div>' +
-      '<div class="botones"><button id="kfC" data-x>' + ICO.copy + 'Copiar respaldo</button><button id="kfS">' + ICO.share + 'Compartir respaldo</button></div>' +
+      '<div class="botones"><button id="kfC">' + ICO.copy + 'Copiar respaldo</button><button id="kfS">' + ICO.share + 'Compartir respaldo</button></div>' +
       '<button class="luego" id="kfH">Borrar las marcas de entrega de hoy</button>' +
       '<button class="luego" id="kfX">Cerrar</button></div>';
     document.body.appendChild(f);
@@ -1397,10 +1641,12 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   lista.addEventListener('click', function (ev) {
-    var b = ev.target.closest('[data-ir],[data-ed]'); if (!b) return;
-    if (b.dataset.ir) irA(b.dataset.ir); else editar(b.dataset.ed);
+    var t = ev.target.closest('[data-v]'); if (t) { vista = t.dataset.v; pintar(); return; }
+    var b = ev.target.closest('[data-ir],[data-ed],[data-sel],[data-sube],[data-baja]'); if (!b) return;
+    if (b.dataset.ir) irA(b.dataset.ir); else if (b.dataset.sel) alternar(b.dataset.sel);
+    else if (b.dataset.sube) mover(b.dataset.sube, -1); else if (b.dataset.baja) mover(b.dataset.baja, 1); else editar(b.dataset.ed);
   });
-  buscar.addEventListener('input', pintar);
+  buscar.addEventListener('input', function () { if (vista !== 'todos') vista = 'todos'; pintar(); });
   document.getElementById('kNuevo').onclick = function () { editar(null); };
   document.getElementById('kMas').onclick = masOpciones;
   document.addEventListener('visibilitychange', function () { if (!document.hidden && location.hash === '#clientes') { pintar(); preguntarLlegada(); } });
