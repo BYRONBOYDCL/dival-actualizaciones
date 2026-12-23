@@ -1,11 +1,10 @@
 {
-  "versionCode": 40,
-  "versionName": "5.0",
+  "versionCode": 41,
+  "versionName": "5.1",
   "tamano": "2,4 MB",
   "apk": "https://raw.githubusercontent.com/BYRONBOYDCL/dival-actualizaciones/main/DistribuidoraDival.apk",
   "web": "https://byronboydcl.github.io/dival-actualizaciones/app/",
   "notas": [
-    "Clientes y rutas: elige los clientes del día y ordena la mejor ruta por calles",
-    "Mapa con paradas, hora estimada de llegada y siguiente cliente con Waze"
+    "Mapa de la ruta corregido (OpenStreetMap)"
   ]
 }

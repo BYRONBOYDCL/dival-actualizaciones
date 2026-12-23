@@ -260,7 +260,8 @@
   .k-pin { width:30px; height:30px; border-radius:50%; background:#e53935; color:#fff; font:800 14px/30px Inter,sans-serif; text-align:center; border:2px solid #fff; box-shadow:0 2px 8px rgba(0,0,0,.6); }
   .k-pin.ok { background:#43a047; } .k-pin.no { background:#555; } .k-pin.sig { background:#0288d1; transform:scale(1.15); }
   .k-pin.inicio { width:26px; height:26px; line-height:22px; background:#33ccff; font-size:10px; }
-  .leaflet-container { font-family:Inter,sans-serif; }
+  .leaflet-container { font-family:Inter,sans-serif; background:#1a1a1a; }
+  .k-osm { filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.85) saturate(.6); }
   .cli-ed { width:52px; flex:0 0 auto; border:0; border-left:1px solid rgba(255,255,255,.08); background:none; color:#fff; opacity:.7; cursor:pointer; }
   .cli-ed svg { width:20px; height:20px; }
   .cli-vacio { text-align:center; opacity:.7; padding:20px 10px; line-height:1.5; }
@@ -453,7 +454,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <a class="opcion" href="#desh"><span class="ic" data-ico="doc"></span><span class="tx"><b>Suma Desh facturas</b><small>Por cliente, para facturar</small></span><span class="fl" data-ico="next"></span></a>
     <a class="opcion" href="#cuenta"><span class="ic" data-ico="bank"></span><span class="tx"><b>Cuenta bancaria &amp; contacto</b><small>Depósitos y WhatsApp</small></span><span class="fl" data-ico="next"></span></a>
   </div>
-  <div class="version"><span id="verApp">Versión 5.0</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
+  <div class="version"><span id="verApp">Versión 5.1</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
   <div class="autor">Aplicación creada por Byron Boyd</div>
 </section>
 
@@ -1493,7 +1494,8 @@ document.addEventListener('DOMContentLoaded', function () {
     try { if (mapa) { mapa.remove(); mapa = null; } } catch (x) {}
     var div = document.getElementById('kMapa'); if (!div) return;
     mapa = L.map(div, { zoomControl: false, attributionControl: true });
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '© OpenStreetMap © CARTO' }).addTo(mapa);
+    // Mapa de OpenStreetMap (sin clave). Se oscurece con CSS para que combine con la app.
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap', className: 'k-osm' }).addTo(mapa);
     var pts = [];
     if (rd.linea && rd.linea.length > 1) L.polyline(rd.linea, { color: '#e53935', weight: 5, opacity: .9 }).addTo(mapa);
     if (rd.inicio) { pts.push([rd.inicio.lat, rd.inicio.lon]); L.marker([rd.inicio.lat, rd.inicio.lon], { icon: L.divIcon({ className: '', html: '<div class="k-pin inicio">●</div>', iconSize: [26, 26], iconAnchor: [13, 13] }) }).addTo(mapa); }
