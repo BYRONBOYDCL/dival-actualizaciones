@@ -217,9 +217,46 @@
   tr.con-det td { padding-bottom:6px; }
 
 
+
+  /* ---- Clientes y rutas ---- */
+  .cli-resumen { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px; }
+  .cli-resumen div { text-align:center; padding:10px 4px; border-radius:14px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.1); }
+  .cli-resumen b { display:block; font-size:24px; font-weight:900; }
+  .cli-resumen span { font-size:10.5px; letter-spacing:.03em; white-space:nowrap; text-transform:uppercase; opacity:.7; }
+  .cli-resumen .ok b { color:#81c784; } .cli-resumen .no b { color:#ff8a80; }
+  .cli-buscar input { width:100%; padding:13px 14px; font-size:16px; }
+  .cli { display:flex; align-items:stretch; gap:0; margin-bottom:10px; border-radius:18px; overflow:hidden;
+         background:linear-gradient(180deg,rgba(28,28,31,.94),rgba(18,18,20,.94)); border:1px solid rgba(255,255,255,.1); }
+  .cli.ok { border-color:rgba(76,175,80,.55); } .cli.no { border-color:rgba(229,57,53,.6); } .cli.ruta { border-color:#ffb300; box-shadow:0 0 0 1px #ffb300 inset; }
+  .cli-ir { flex:1; display:flex; align-items:center; gap:12px; padding:14px; color:#fff; text-decoration:none; min-width:0; background:none; border:0; text-align:left; font-family:inherit; cursor:pointer; }
+  .cli-ir .ic { width:42px; height:42px; flex:0 0 auto; border-radius:50%; display:flex; align-items:center; justify-content:center; background:rgba(51,204,255,.12); color:#33ccff; }
+  .cli-ir .ic svg { width:22px; height:22px; }
+  .cli-ir b { display:block; font-size:17px; font-weight:800; }
+  .cli-ir small { display:block; font-size:13.5px; opacity:.7; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cli-est { font-size:12px; font-weight:800; margin-top:4px; }
+  .cli-ed { width:52px; flex:0 0 auto; border:0; border-left:1px solid rgba(255,255,255,.08); background:none; color:#fff; opacity:.7; cursor:pointer; }
+  .cli-ed svg { width:20px; height:20px; }
+  .cli-vacio { text-align:center; opacity:.7; padding:20px 10px; line-height:1.5; }
+  .k-fondo { position:fixed; inset:0; z-index:66; background:rgba(0,0,0,.7); display:flex; align-items:flex-end; justify-content:center; padding:12px; }
+  .k-caja { width:100%; max-width:460px; background:linear-gradient(180deg,#1c1c1f,#121214); border:1px solid rgba(255,255,255,.12); border-radius:24px; padding:20px 18px 16px; }
+  .k-caja h3 { margin:0 0 12px; font-size:20px; font-weight:800; }
+  .k-caja label { display:block; font-size:12.5px; letter-spacing:.08em; text-transform:uppercase; opacity:.7; margin:10px 0 6px; }
+  .k-caja input, .k-caja textarea { width:100%; font-size:16px; padding:13px 14px; }
+  .k-caja textarea { min-height:140px; }
+  .k-caja .botones { margin-top:14px; }
+  .k-caja .luego { display:block; width:100%; background:none; border:0; color:#fff; opacity:.6; font:600 15px Inter,sans-serif; padding:12px; }
+  .k-llegada { text-align:center; }
+  .k-llegada .ic-big { width:64px; height:64px; margin:0 auto 8px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:rgba(51,204,255,.14); color:#33ccff; }
+  .k-llegada .ic-big svg { width:32px; height:32px; }
+  .k-llegada h3 { font-size:22px; margin-bottom:4px; }
+  .k-llegada p { opacity:.75; margin:0 0 16px; }
+  .k-sino { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .k-sino button { padding:18px 8px; border-radius:16px; border:0; color:#fff; font:800 17px Inter,sans-serif; cursor:pointer; }
+  .k-sino .si { background:linear-gradient(180deg,#43a047,#2e7d32); } .k-sino .no { background:linear-gradient(180deg,#ef4b46,#b71c1c); }
   /* ---- Licencia mensual (solo Android) ---- */
   .lic { display:flex; align-items:center; justify-content:center; gap:8px; margin:-6px auto 16px; padding:9px 16px; border-radius:999px;
          font:700 14px Inter,sans-serif; color:#a5d6a7; background:rgba(76,175,80,.12); border:1px solid rgba(76,175,80,.45); }
+  .lic[hidden] { display:none; }
   .lic.pronto { color:#ffd54f; background:rgba(255,193,7,.12); border-color:rgba(255,193,7,.5); }
   .lic.vencida { color:#ff8a80; background:rgba(229,57,53,.14); border-color:rgba(229,57,53,.55); }
   .lic-fondo { position:fixed; inset:0; z-index:70; background:rgba(0,0,0,.85); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
@@ -365,6 +402,11 @@ window.ICO = (function () {
     users: i('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>'),
     doc: i('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/>'),
     tag: i('<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/>'),
+    pin: i('<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>'),
+    nav: i('<path d="m3 11 19-9-9 19-2-8z"/>'),
+    plus: i('<path d="M12 5v14M5 12h14"/>'),
+    edit: i('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
+    search: i('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>'),
     alert: i('<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>')
   };
 })();
@@ -379,11 +421,12 @@ document.addEventListener('DOMContentLoaded', function () {
     <a class="opcion" href="#suma"><span class="ic" data-ico="list"></span><span class="tx"><b>Suma pedidos</b><small>Carga del pre-reparto</small></span><span class="fl" data-ico="next"></span></a>
     <a class="opcion" href="#terreno"><span class="ic" data-ico="tag"></span><span class="tx"><b>Valores en terreno</b><small>Valor del pedido</small></span><span class="fl" data-ico="next"></span></a>
     <a class="opcion" href="#conteo"><span class="ic" data-ico="users"></span><span class="tx"><b>Conteo de clientes</b><small>Clientes de la lista del día</small></span><span class="fl" data-ico="next"></span></a>
+    <a class="opcion" href="#clientes"><span class="ic" data-ico="pin"></span><span class="tx"><b>Clientes y rutas</b><small>Direcciones, Waze y entregas</small></span><span class="fl" data-ico="next"></span></a>
     <a class="opcion" href="#western"><span class="ic" data-ico="box"></span><span class="tx"><b>Suma cajas Western Food</b><small>Pesos por voz: cajas y kg</small></span><span class="fl" data-ico="next"></span></a>
     <a class="opcion" href="#desh"><span class="ic" data-ico="doc"></span><span class="tx"><b>Suma Desh facturas</b><small>Por cliente, para facturar</small></span><span class="fl" data-ico="next"></span></a>
     <a class="opcion" href="#cuenta"><span class="ic" data-ico="bank"></span><span class="tx"><b>Cuenta bancaria &amp; contacto</b><small>Depósitos y WhatsApp</small></span><span class="fl" data-ico="next"></span></a>
   </div>
-  <div class="version"><span id="verApp">Versión 4.8</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
+  <div class="version"><span id="verApp">Versión 4.9</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
   <div class="autor">Aplicación creada por Byron Boyd</div>
 </section>
 
@@ -462,6 +505,17 @@ document.addEventListener('DOMContentLoaded', function () {
   <div id="dResultado"></div>
 </main>
 
+<main id="tab-clientes" class="oculta">
+  <div class="tarjeta">
+    <div class="cli-resumen" id="kResumen"></div>
+    <div class="cli-buscar"><input id="kBuscar" type="search" placeholder="Buscar cliente o dirección" autocomplete="off"></div>
+    <div class="botones">
+      <button class="prim" id="kNuevo" data-ico="plus">Nuevo cliente</button>
+      <button id="kMas" data-ico="list">Más opciones</button>
+    </div>
+  </div>
+  <div id="kLista"></div>
+</main>
 <main id="tab-cuenta" class="oculta">
   <div class="tarjeta">
     <h2>Cuenta para depósitos</h2>
@@ -700,7 +754,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   window.recibirTexto = function (t) { location.hash = 'suma'; entrada.value = t; sumar(); };
 
-  var TITULOS = { western: 'Suma cajas Western Food', suma: 'Suma pedidos', terreno: 'Valores en terreno', conteo: 'Conteo de clientes', desh: 'Suma Desh facturas', cuenta: 'Cuenta bancaria & contacto' };
+  var TITULOS = { clientes: 'Clientes y rutas', western: 'Suma cajas Western Food', suma: 'Suma pedidos', terreno: 'Valores en terreno', conteo: 'Conteo de clientes', desh: 'Suma Desh facturas', cuenta: 'Cuenta bancaria & contacto' };
   function ruta() {
     var t = location.hash.replace('#', '');
     var en = !!TITULOS[t];
@@ -1206,6 +1260,153 @@ document.addEventListener('DOMContentLoaded', function () {
   if (e.activa) aviso(e.dias === 1 ? 'Licencia: queda 1 día para renovar' : 'Licencia: quedan ' + e.dias + ' días para renovar');
   // Si la app queda abierta y cambia el día, se vuelve a revisar al volver a ella
   document.addEventListener('visibilitychange', function () { if (!document.hidden) revisar(); });
+})();
+</script>
+<script>
+// ---- Clientes y rutas: base de datos de clientes (en el teléfono), ruta en Waze y marca de entrega ----
+(function () {
+  var lista = document.getElementById('kLista'), buscar = document.getElementById('kBuscar'), resumen = document.getElementById('kResumen');
+  function g(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+  function sv(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function esc(t) { return String(t || '').replace(/[&<>"]/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function norm(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  function hoy() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function db() { return g('clientes_db', []); }
+  function guardarDb(x) { sv('clientes_db', x); }
+  function estados() { return g('entregas_' + hoy(), {}); }
+  function marcar(id, v) { var e = estados(); if (v) e[id] = v; else delete e[id]; sv('entregas_' + hoy(), e); }
+  function ruta() { var r = g('ruta_actual', null); return r && r.fecha === hoy() ? r : null; }
+  function nuevoId() { return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function aviso(t) {
+    var d = document.createElement('div'); d.textContent = t;
+    d.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:90;background:#222;color:#fff;padding:12px 18px;border-radius:14px;font:600 15px Inter,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.5);max-width:86%;text-align:center';
+    document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2400);
+  }
+
+  function pintar() {
+    var todos = db().slice().sort(function (a, b) { return norm(a.nombre) < norm(b.nombre) ? -1 : 1; });
+    var e = estados(), r = ruta(), q = norm(buscar.value).trim();
+    var ok = 0, no = 0; Object.keys(e).forEach(function (k) { if (e[k] === 'ok') ok++; else if (e[k] === 'no') no++; });
+    resumen.innerHTML = '<div><b>' + todos.length + '</b><span>Clientes</span></div><div class="ok"><b>' + ok + '</b><span>Entregados</span></div><div class="no"><b>' + no + '</b><span>No entregados</span></div>';
+    var vis = todos.filter(function (c) { return !q || norm(c.nombre + ' ' + c.direccion).indexOf(q) >= 0; });
+    if (!todos.length) { lista.innerHTML = '<div class="tarjeta cli-vacio">Aún no hay clientes.<br>Toca <b>Nuevo cliente</b> para agregar el primero, o <b>Más opciones → Agregar varios</b> para pegar una lista.</div>'; return; }
+    if (!vis.length) { lista.innerHTML = '<div class="tarjeta cli-vacio">No hay clientes que coincidan con la búsqueda.</div>'; return; }
+    lista.innerHTML = vis.map(function (c) {
+      var st = e[c.id], enRuta = r && r.id === c.id && !st;
+      var est = st === 'ok' ? '<div class="cli-est" style="color:#81c784">👍 Entregado hoy</div>' : st === 'no' ? '<div class="cli-est" style="color:#ff8a80">❌ No entregado hoy</div>' : enRuta ? '<div class="cli-est" style="color:#ffb300">🚗 En ruta</div>' : '';
+      return '<div class="cli' + (st ? ' ' + st : '') + (enRuta ? ' ruta' : '') + '" data-id="' + c.id + '">' +
+        '<button class="cli-ir" data-ir="' + c.id + '"><span class="ic">' + ICO.nav + '</span><span style="min-width:0"><b>' + esc(c.nombre) + '</b><small>' + esc(c.direccion || 'Sin dirección') + '</small>' + est + '</span></button>' +
+        '<button class="cli-ed" data-ed="' + c.id + '" aria-label="Editar">' + ICO.edit + '</button></div>';
+    }).join('');
+  }
+
+  // Abrir Waze con la dirección del cliente
+  function irA(id) {
+    var c = db().filter(function (x) { return x.id === id; })[0]; if (!c) return;
+    if (!c.direccion) { editar(id); aviso('Agrega la dirección para poder abrir Waze'); return; }
+    sv('ruta_actual', { id: id, fecha: hoy() });
+    pintar();
+    var q = encodeURIComponent(c.direccion);
+    var app = 'waze://?q=' + q + '&navigate=yes';                     // abre la app Waze y empieza la ruta de una
+    var web = 'https://waze.com/ul?q=' + q + '&navigate=yes';
+    if (window.Android && !window.DIVAL_WEB) { location.href = app; return; }   // Android: directo a la app Waze
+    // iPhone / navegador: intenta la app; si no está instalada, abre Waze web
+    var salio = false, t0 = Date.now();
+    var oculto = function () { if (document.hidden) salio = true; };
+    document.addEventListener('visibilitychange', oculto);
+    location.href = app;
+    setTimeout(function () { document.removeEventListener('visibilitychange', oculto); if (!salio && Date.now() - t0 < 3000) location.href = web; }, 1600);
+  }
+
+  // Al volver de Waze: ¿se entregó?
+  function preguntarLlegada() {
+    var r = ruta(); if (!r || estados()[r.id] || document.querySelector('.k-fondo')) return;
+    var c = db().filter(function (x) { return x.id === r.id; })[0]; if (!c) return;
+    var f = document.createElement('div'); f.className = 'k-fondo';
+    f.innerHTML = '<div class="k-caja k-llegada"><div class="ic-big">' + ICO.pin + '</div><h3>' + esc(c.nombre) + '</h3><p>' + esc(c.direccion) + '</p>' +
+      '<div class="k-sino"><button class="si">👍 Entregado</button><button class="no">❌ No entregado</button></div>' +
+      '<button class="luego">Todavía no llego</button></div>';
+    f.querySelector('.si').onclick = function () { marcar(c.id, 'ok'); sv('ruta_actual', null); f.remove(); pintar(); aviso('👍 ' + c.nombre + ': entregado'); };
+    f.querySelector('.no').onclick = function () { marcar(c.id, 'no'); sv('ruta_actual', null); f.remove(); pintar(); aviso('❌ ' + c.nombre + ': no entregado'); };
+    f.querySelector('.luego').onclick = function () { f.remove(); };
+    document.body.appendChild(f);
+  }
+
+  // Agregar / editar / eliminar
+  function editar(id) {
+    var todos = db(), c = todos.filter(function (x) { return x.id === id; })[0] || { id: null, nombre: '', direccion: '', nota: '' };
+    var st = c.id ? estados()[c.id] : null;
+    var f = document.createElement('div'); f.className = 'k-fondo';
+    f.innerHTML = '<div class="k-caja"><h3>' + (c.id ? 'Editar cliente' : 'Nuevo cliente') + '</h3>' +
+      '<label>Nombre del cliente</label><input id="kfN" value="' + esc(c.nombre) + '" placeholder="Ej. Crunchy Florida">' +
+      '<label>Dirección del local</label><input id="kfD" value="' + esc(c.direccion) + '" placeholder="Ej. Av. Costanera 1234, Coquimbo">' +
+      '<label>Nota (opcional)</label><input id="kfO" value="' + esc(c.nota) + '" placeholder="Ej. entregar por atrás, horario">' +
+      '<div class="botones"><button class="prim" id="kfG">Guardar</button>' + (c.id ? '<button class="peligro" id="kfB">Eliminar</button>' : '') + '</div>' +
+      (c.id ? '<div class="botones"><button id="kfOk">👍 Marcar entregado</button><button id="kfNo">❌ No entregado</button></div>' +
+              (st ? '<button class="luego" id="kfR">Quitar marca de hoy</button>' : '') : '') +
+      '<button class="luego" id="kfX">Cancelar</button></div>';
+    document.body.appendChild(f);
+    var cerrar = function () { f.remove(); };
+    f.querySelector('#kfX').onclick = cerrar;
+    f.querySelector('#kfG').onclick = function () {
+      var n = f.querySelector('#kfN').value.trim(), d = f.querySelector('#kfD').value.trim(), o = f.querySelector('#kfO').value.trim();
+      if (!n) { f.querySelector('#kfN').focus(); return; }
+      var t = db();
+      if (c.id) t.forEach(function (x) { if (x.id === c.id) { x.nombre = n; x.direccion = d; x.nota = o; } });
+      else t.push({ id: nuevoId(), nombre: n, direccion: d, nota: o });
+      guardarDb(t); cerrar(); pintar(); aviso(c.id ? 'Cliente actualizado' : 'Cliente agregado');
+    };
+    if (c.id) {
+      f.querySelector('#kfB').onclick = function () {
+        if (!confirm('¿Eliminar a ' + c.nombre + ' de la lista de clientes?')) return;
+        guardarDb(db().filter(function (x) { return x.id !== c.id; })); marcar(c.id, null); cerrar(); pintar(); aviso('Cliente eliminado');
+      };
+      f.querySelector('#kfOk').onclick = function () { marcar(c.id, 'ok'); cerrar(); pintar(); };
+      f.querySelector('#kfNo').onclick = function () { marcar(c.id, 'no'); cerrar(); pintar(); };
+      var r = f.querySelector('#kfR'); if (r) r.onclick = function () { marcar(c.id, null); cerrar(); pintar(); };
+    }
+  }
+
+  // Varios clientes de una vez ("Nombre | Dirección | Nota", uno por línea) y respaldo en el mismo formato
+  function comoTexto() { return db().map(function (c) { return [c.nombre, c.direccion, c.nota].filter(function (x, i) { return i < 2 || x; }).join(' | '); }).join('\n'); }
+  function masOpciones() {
+    var f = document.createElement('div'); f.className = 'k-fondo';
+    f.innerHTML = '<div class="k-caja"><h3>Más opciones</h3>' +
+      '<label>Agregar varios clientes (uno por línea)</label>' +
+      '<textarea id="kfV" placeholder="Nombre | Dirección | Nota&#10;Crunchy Florida | Av. Florida 123, La Serena&#10;Bonsai | Calle Larga 45, Coquimbo"></textarea>' +
+      '<p class="ayuda">Si un nombre ya existe, se actualiza su dirección. También sirve para restaurar un respaldo.</p>' +
+      '<div class="botones"><button class="prim" id="kfA">Agregar a la lista</button></div>' +
+      '<div class="botones"><button id="kfC" data-x>' + ICO.copy + 'Copiar respaldo</button><button id="kfS">' + ICO.share + 'Compartir respaldo</button></div>' +
+      '<button class="luego" id="kfH">Borrar las marcas de entrega de hoy</button>' +
+      '<button class="luego" id="kfX">Cerrar</button></div>';
+    document.body.appendChild(f);
+    f.querySelector('#kfX').onclick = function () { f.remove(); };
+    f.querySelector('#kfA').onclick = function () {
+      var t = db(), nuevos = 0, act = 0;
+      f.querySelector('#kfV').value.split(/\r?\n/).forEach(function (l) {
+        var p = l.split(/\s*[|;\t]\s*|\s+-\s+/); var n = (p[0] || '').trim(); if (!n) return;
+        var d = (p[1] || '').trim(), o = (p.slice(2).join(' ') || '').trim();
+        var ex = t.filter(function (x) { return norm(x.nombre) === norm(n); })[0];
+        if (ex) { if (d) ex.direccion = d; if (o) ex.nota = o; act++; } else { t.push({ id: nuevoId(), nombre: n, direccion: d, nota: o }); nuevos++; }
+      });
+      guardarDb(t); f.remove(); pintar(); aviso(nuevos + ' agregados · ' + act + ' actualizados');
+    };
+    f.querySelector('#kfC').onclick = function () { var t = comoTexto(); if (window.Android) Android.copiar(t); else if (navigator.clipboard) navigator.clipboard.writeText(t); aviso('Respaldo copiado'); };
+    f.querySelector('#kfS').onclick = function () { var t = 'Respaldo clientes DIVAL\n' + comoTexto(); if (window.Android) Android.compartir(t); else if (navigator.share) navigator.share({ text: t }); };
+    f.querySelector('#kfH').onclick = function () { if (!confirm('¿Borrar las marcas de entregado / no entregado de hoy?')) return; sv('entregas_' + hoy(), {}); sv('ruta_actual', null); f.remove(); pintar(); };
+  }
+
+  lista.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-ir],[data-ed]'); if (!b) return;
+    if (b.dataset.ir) irA(b.dataset.ir); else editar(b.dataset.ed);
+  });
+  buscar.addEventListener('input', pintar);
+  document.getElementById('kNuevo').onclick = function () { editar(null); };
+  document.getElementById('kMas').onclick = masOpciones;
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && location.hash === '#clientes') { pintar(); preguntarLlegada(); } });
+  window.addEventListener('hashchange', function () { if (location.hash === '#clientes') { pintar(); preguntarLlegada(); } });
+  pintar();
+  if (location.hash === '#clientes') preguntarLlegada();
 })();
 </script>
 </body>
