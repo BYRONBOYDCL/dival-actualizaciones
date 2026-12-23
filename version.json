@@ -1,10 +1,10 @@
 {
-  "versionCode": 37,
-  "versionName": "4.7",
+  "versionCode": 38,
+  "versionName": "4.8",
   "tamano": "2,3 MB",
   "apk": "https://raw.githubusercontent.com/BYRONBOYDCL/dival-actualizaciones/main/DistribuidoraDival.apk",
   "web": "https://byronboydcl.github.io/dival-actualizaciones/app/",
   "notas": [
-    "Suma pedidos: letrero rojo 'Recuerda realizar doble check antes de salir'"
+    "Suma pedidos: aviso 'Recuerda realizar doble check antes de salir' al centro de la pantalla, se cierra con la X"
   ]
 }

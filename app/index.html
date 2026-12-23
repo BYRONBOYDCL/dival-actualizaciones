@@ -270,10 +270,18 @@
   .visor .visor-in.tarjeta { background:#161618 !important; backdrop-filter:none; }
   .msj { white-space:pre-wrap; font-family:inherit; font-size:15px; line-height:1.45; margin:10px 0; padding:12px 14px; border-radius:12px; background:rgba(255,255,255,.05); max-height:60vh; overflow:auto; }
   .visor img { width:100%; border-radius:12px; display:block; }
-  .doble-check { display:flex; align-items:center; justify-content:center; gap:12px; margin:-4px 0 18px; padding:16px 14px; border-radius:16px;
-                 background:#d32f2f; color:#fff; font-size:18px; font-weight:900; line-height:1.2; text-align:center; letter-spacing:.01em;
-                 box-shadow:0 10px 26px rgba(229,57,53,.45); }
-  .doble-check svg { width:28px; height:28px; flex:0 0 auto; stroke:#fff; }
+  /* Aviso "doble check" (Suma pedidos): recuadro rojo al centro, de un tercio de la pantalla; se cierra con la X */
+  .doble-check { position:fixed; inset:0; z-index:65; display:flex; align-items:center; justify-content:center; padding:20px;
+                 background:rgba(0,0,0,.55); animation:dcEntra .25s ease-out; }
+  .doble-check .caja-dc { position:relative; width:100%; max-width:460px; height:33vh; height:33dvh; min-height:200px;
+                          display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:22px 26px;
+                          border-radius:24px; background:radial-gradient(circle at 50% 35%, #e53935, #b71c1c); color:#fff; text-align:center;
+                          box-shadow:0 20px 50px rgba(0,0,0,.6); }
+  .doble-check svg { width:64px; height:64px; stroke:#fff; stroke-width:1.8; }
+  .doble-check span { font-size:clamp(21px, 6.2vw, 28px); font-weight:900; line-height:1.18; letter-spacing:.01em; }
+  .doble-check .x { position:absolute; top:10px; right:10px; width:44px; height:44px; border:0; border-radius:50%;
+                    background:rgba(0,0,0,.28); color:#fff; font:700 26px/44px Inter,sans-serif; padding:0; cursor:pointer; }
+  @keyframes dcEntra { from { opacity:0; } to { opacity:1; } }
   .guia { margin:16px 0 4px; padding:16px 14px; border-radius:16px; background:#d32f2f; color:#fff;
           font-size:34px; font-weight:900; line-height:1.15; text-align:center; letter-spacing:.01em;
           box-shadow:0 10px 26px rgba(229,57,53,.45); animation:latido 1.6s ease-in-out infinite; }
@@ -375,7 +383,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <a class="opcion" href="#desh"><span class="ic" data-ico="doc"></span><span class="tx"><b>Suma Desh facturas</b><small>Por cliente, para facturar</small></span><span class="fl" data-ico="next"></span></a>
     <a class="opcion" href="#cuenta"><span class="ic" data-ico="bank"></span><span class="tx"><b>Cuenta bancaria &amp; contacto</b><small>Depósitos y WhatsApp</small></span><span class="fl" data-ico="next"></span></a>
   </div>
-  <div class="version"><span id="verApp">Versión 4.7</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
+  <div class="version"><span id="verApp">Versión 4.8</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
   <div class="autor">Aplicación creada por Byron Boyd</div>
 </section>
 
@@ -543,7 +551,6 @@ document.addEventListener('DOMContentLoaded', function () {
       if (p.nombre !== 'Kanikama' && det) h += '<tr class="fila-det"><td colspan="2"><span class="det-cli">(' + nombre(det).replace(/ (kg|unid\.)/g, '&nbsp;$1') + ')</span></td></tr>';
     });
     h += '</table></div></div>';
-    h += '<div class="doble-check">' + ICO.alert + '<span>RECUERDA REALIZAR DOBLE CHECK ANTES DE SALIR</span></div>';
     h += '<div class="tarjeta"><h2>Detalle por producto</h2>';
     r.productos.forEach(function (p) {
       h += '<h3>' + esc(p.nombre) + '<span>' + esc(S.totalTexto(p)) + '</span></h3><div class="tabla"><table><tr><th>Cliente</th><th>Cantidad</th></tr>';
@@ -658,7 +665,19 @@ document.addEventListener('DOMContentLoaded', function () {
     guardar('suma_entrada', entrada.value);
     ultimo = S.sumar(entrada.value);
     mostrar(ultimo);
+    avisoDobleCheck();
   }
+  // Aviso flotante: aparece cada vez que se suma; se cierra con la X
+  function avisoDobleCheck() {
+    var v = document.getElementById('dobleCheck'); if (v) v.remove();
+    if (!ultimo || !ultimo.productos.length) return;
+    var d = document.createElement('div'); d.className = 'doble-check'; d.id = 'dobleCheck'; d.setAttribute('role', 'alert');
+    d.innerHTML = '<div class="caja-dc">' + ICO.alert + '<span>RECUERDA REALIZAR DOBLE CHECK ANTES DE SALIR</span><button class="x" aria-label="Cerrar">×</button></div>';
+    d.querySelector('.x').onclick = function () { d.remove(); };
+    document.body.appendChild(d);
+  }
+  // Al salir de Suma pedidos el aviso se quita
+  window.addEventListener('hashchange', function () { if (location.hash !== '#suma') { var v = document.getElementById('dobleCheck'); if (v) v.remove(); } });
 
   function copiar() {
     var t = S.comoTexto(ultimo);
