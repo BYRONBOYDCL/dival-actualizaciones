@@ -1,10 +1,10 @@
 {
-  "versionCode": 34,
-  "versionName": "4.4",
+  "versionCode": 35,
+  "versionName": "4.5",
   "tamano": "2,3 MB",
   "apk": "https://raw.githubusercontent.com/BYRONBOYDCL/dival-actualizaciones/main/DistribuidoraDival.apk",
   "web": "https://byronboydcl.github.io/dival-actualizaciones/app/",
   "notas": [
-    "Conteo de clientes: elige si los 👍 se cuentan (total del día) o no se cuentan (cuántos van quedando)"
+    "Suma pedidos: con ⭐ se suman solo los clientes marcados; sin ⭐ se suman todos"
   ]
 }

@@ -224,8 +224,8 @@
       var n = norm(trozo);
       var c = porCliente[k];
       if (lineaEstrella) c.estrella = true;
-      if (excluido || c.excluidoBloque) {
-        var mot = excluido || c.excluidoBloque;
+      var mot = excluido || c.excluidoBloque;
+      if (mot) {
         descontados.push({ cliente: c.nombre, texto: lineaOriginal.trim(), motivo: mot === 'x' ? 'x' : 'ok' });
         c.descontados++;
         return 'descontada';
