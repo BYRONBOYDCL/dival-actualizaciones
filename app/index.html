@@ -270,6 +270,10 @@
   .visor .visor-in.tarjeta { background:#161618 !important; backdrop-filter:none; }
   .msj { white-space:pre-wrap; font-family:inherit; font-size:15px; line-height:1.45; margin:10px 0; padding:12px 14px; border-radius:12px; background:rgba(255,255,255,.05); max-height:60vh; overflow:auto; }
   .visor img { width:100%; border-radius:12px; display:block; }
+  .doble-check { display:flex; align-items:center; justify-content:center; gap:12px; margin:-4px 0 18px; padding:16px 14px; border-radius:16px;
+                 background:#d32f2f; color:#fff; font-size:18px; font-weight:900; line-height:1.2; text-align:center; letter-spacing:.01em;
+                 box-shadow:0 10px 26px rgba(229,57,53,.45); }
+  .doble-check svg { width:28px; height:28px; flex:0 0 auto; stroke:#fff; }
   .guia { margin:16px 0 4px; padding:16px 14px; border-radius:16px; background:#d32f2f; color:#fff;
           font-size:34px; font-weight:900; line-height:1.15; text-align:center; letter-spacing:.01em;
           box-shadow:0 10px 26px rgba(229,57,53,.45); animation:latido 1.6s ease-in-out infinite; }
@@ -371,7 +375,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <a class="opcion" href="#desh"><span class="ic" data-ico="doc"></span><span class="tx"><b>Suma Desh facturas</b><small>Por cliente, para facturar</small></span><span class="fl" data-ico="next"></span></a>
     <a class="opcion" href="#cuenta"><span class="ic" data-ico="bank"></span><span class="tx"><b>Cuenta bancaria &amp; contacto</b><small>Depósitos y WhatsApp</small></span><span class="fl" data-ico="next"></span></a>
   </div>
-  <div class="version"><span id="verApp">Versión 4.6</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
+  <div class="version"><span id="verApp">Versión 4.7</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
   <div class="autor">Aplicación creada por Byron Boyd</div>
 </section>
 
@@ -538,7 +542,9 @@ document.addEventListener('DOMContentLoaded', function () {
       h += '<tr' + (det && p.nombre !== 'Kanikama' ? ' class="con-det"' : '') + '><td>' + esc(p.nombre) + '</td><td class="num">' + esc(S.totalTexto(p)) + '</td></tr>';
       if (p.nombre !== 'Kanikama' && det) h += '<tr class="fila-det"><td colspan="2"><span class="det-cli">(' + nombre(det).replace(/ (kg|unid\.)/g, '&nbsp;$1') + ')</span></td></tr>';
     });
-    h += '</table></div></div><div class="tarjeta"><h2>Detalle por producto</h2>';
+    h += '</table></div></div>';
+    h += '<div class="doble-check">' + ICO.alert + '<span>RECUERDA REALIZAR DOBLE CHECK ANTES DE SALIR</span></div>';
+    h += '<div class="tarjeta"><h2>Detalle por producto</h2>';
     r.productos.forEach(function (p) {
       h += '<h3>' + esc(p.nombre) + '<span>' + esc(S.totalTexto(p)) + '</span></h3><div class="tabla"><table><tr><th>Cliente</th><th>Cantidad</th></tr>';
       p.aportes.forEach(function (a) {

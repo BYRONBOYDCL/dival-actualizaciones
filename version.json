@@ -1,10 +1,10 @@
 {
-  "versionCode": 36,
-  "versionName": "4.6",
+  "versionCode": 37,
+  "versionName": "4.7",
   "tamano": "2,3 MB",
   "apk": "https://raw.githubusercontent.com/BYRONBOYDCL/dival-actualizaciones/main/DistribuidoraDival.apk",
   "web": "https://byronboydcl.github.io/dival-actualizaciones/app/",
   "notas": [
-    "Suma pedidos: salmón sin unidad menor a 10 se cuenta en unidades; 10 o más en kilos"
+    "Suma pedidos: letrero rojo 'Recuerda realizar doble check antes de salir'"
   ]
 }
