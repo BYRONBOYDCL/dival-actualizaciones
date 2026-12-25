@@ -228,7 +228,7 @@
   .cli-buscar input { width:100%; padding:13px 14px; font-size:16px; }
   .k-dir { margin-bottom:10px; position:relative; }
   .k-dir-caja { display:flex; align-items:center; gap:8px; background:#f3f5fa; border:2px solid #3a7bd5; border-radius:14px; padding:0 10px; }
-  .k-dir .k-dir-caja input#kDir { flex:1; min-width:0; -webkit-appearance:none; appearance:none; border-radius:0; border:0 !important; background:transparent !important; color:#111 !important; font-size:17px; padding:13px 2px; outline:none; box-shadow:none !important; }
+  .k-dir .k-dir-caja input#kDir, .k-caja .k-dir .k-dir-caja input.kcd { flex:1; min-width:0; -webkit-appearance:none; appearance:none; border-radius:0; border:0 !important; background:transparent !important; color:#111 !important; font-size:17px; padding:13px 2px; outline:none; box-shadow:none !important; }
   .k-dir-caja input::placeholder { color:#667; }
   .k-dir-lupa { font-size:18px; } .k-dir-x { background:none; border:0; color:#556; font-size:20px; padding:6px; }
   .k-dir-res { background:#fff; color:#111; border-radius:14px; margin-top:6px; overflow:hidden; box-shadow:0 10px 30px rgba(0,0,0,.45); }
@@ -474,7 +474,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <a class="opcion" href="#desh"><span class="ic" data-ico="doc"></span><span class="tx"><b>Suma Desh facturas</b><small>Por cliente, para facturar</small></span><span class="fl" data-ico="next"></span></a>
     <a class="opcion" href="#cuenta"><span class="ic" data-ico="bank"></span><span class="tx"><b>Cuenta bancaria &amp; contacto</b><small>Depósitos y WhatsApp</small></span><span class="fl" data-ico="next"></span></a>
   </div>
-  <div class="version"><span id="verApp">Versión 6.0</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
+  <div class="version"><span id="verApp">Versión 6.1</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
   <div class="autor">Aplicación creada por Byron Boyd</div>
 </section>
 
@@ -1949,7 +1949,8 @@ document.addEventListener('DOMContentLoaded', function () {
     f.innerHTML = '<div class="k-caja"><h3>Cliente no encontrado</h3>' +
       '<p class="ayuda">' + (items.length - faltan.length) + ' de ' + items.length + ' clientes listos · faltan ' + faltan.length + '</p>' +
       '<div class="k-nf"><b>' + esc(it.nombre) + (it.am ? ' · 🌅 AM' : '') + '</b><div class="mini">Así viene en la lista de pedidos</div>' +
-      '<label>Dirección para agregarlo como cliente nuevo</label><input id="knD" value="' + esc(it.dir) + '" placeholder="Ej. Arauco 5049, Coquimbo">' +
+      '<label>Nombre del cliente</label><input id="knN" value="' + esc(it.nombre.charAt(0).toUpperCase() + it.nombre.slice(1)) + '">' +
+      '<label>Dirección para agregarlo como cliente nuevo</label><div id="knD" class="k-dir"></div>' +
       '<div class="botones"><button class="prim" id="knNuevo">➕ Agregar cliente nuevo</button></div></div>' +
       (todos.length ? '<div class="k-nf"><b>¿Es un cliente de su lista?</b><div class="mini">Si en su lista tiene otro nombre, elíjalo; la app lo recordará.</div>' +
         '<select id="knSel"><option value="">Elegir cliente…</option>' +
@@ -1958,9 +1959,13 @@ document.addEventListener('DOMContentLoaded', function () {
         '<div class="botones"><button id="knEs">✓ Es este cliente</button></div></div>' : '') +
       '<button class="luego" id="knSaltar">Dejar fuera de la ruta</button></div>';
     document.body.appendChild(f);
+    var dirElegida = null, dirTexto = it.dir;
+    var inpD = campoDireccion(f.querySelector('#knD'), it.dir, function (r, txt) { dirElegida = r; dirTexto = txt; });
     f.querySelector('#knNuevo').onclick = function () {
-      var d = f.querySelector('#knD').value.trim(); if (!d) { f.querySelector('#knD').focus(); aviso('Escriba la dirección del cliente'); return; }
-      var t = db(), c = { id: nuevoId(), nombre: it.nombre.charAt(0).toUpperCase() + it.nombre.slice(1), direccion: d, nota: '' };
+      var n = f.querySelector('#knN').value.trim() || it.nombre;
+      var d = (dirTexto || '').trim(); if (!d) { inpD.focus(); aviso('Busque y elija la dirección del cliente'); return; }
+      var t = db(), c = { id: nuevoId(), nombre: n, direccion: d, nota: '' };
+      if (dirElegida) { c.lat = dirElegida.lat; c.lon = dirElegida.lon; c.geo = d; }
       t.push(c); guardarDb(t); it.c = c; f.remove(); resolverFaltantes(items, listo);
     };
     var es = f.querySelector('#knEs'); if (es) es.onclick = function () {
@@ -2021,7 +2026,40 @@ document.addEventListener('DOMContentLoaded', function () {
             dir: calle + (p.city ? ', ' + p.city : ''), lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], poi: p.name && p.street ? p.name : '' };
         });
       });
-    }).then(function (r) { dirCache[q] = r; return r; });
+    }).then(function (r) {
+      // solo direcciones de la zona (Coquimbo / La Serena y alrededores); si no hay ninguna cerca, se muestran todas
+      r.forEach(function (x) { x.dist = km(CENTRO, x); });
+      var cerca = r.filter(function (x) { return x.dist <= 80; });
+      r = (cerca.length ? cerca : r).sort(function (a, b) { return a.dist - b.dist > 30 ? 1 : b.dist - a.dist > 30 ? -1 : 0; });
+      dirCache[q] = r; return r;
+    });
+  }
+  // Campo de dirección con alternativas (el mismo buscador de arriba), para usar dentro de otras ventanas
+  function campoDireccion(caja, inicial, alElegir) {
+    caja.innerHTML = '<div class="k-dir-caja"><span class="k-dir-lupa">📍</span><input type="text" class="kcd" placeholder="Buscar dirección (calle y número)" autocomplete="off"><button class="k-dir-x kcdx" hidden aria-label="Borrar">✕</button></div><div class="k-dir-res kcdr" hidden></div><div class="mini kcdok" style="margin-top:6px"></div>';
+    var inp = caja.querySelector('.kcd'), res = caja.querySelector('.kcdr'), x = caja.querySelector('.kcdx'), ok = caja.querySelector('.kcdok'), t = null, sec = 0, elegido = null;
+    function pintarR(lst, q, cargando) {
+      res.hidden = false;
+      res.innerHTML = cargando ? '<div class="k-dir-msg">Buscando “' + esc(q) + '”…</div>' : !lst.length ? '<div class="k-dir-msg">No se encontraron direcciones. Pruebe con calle, número y comuna.</div>'
+        : lst.map(function (r, i) { return '<button class="k-dir-op" data-i="' + i + '"><span class="ic">⊕</span><span><b>' + esc(r.tit) + '</b><small>' + esc(r.sub) + '</small></span></button>'; }).join('');
+      res._l = lst;
+    }
+    function buscarYa() {
+      var q = inp.value.trim(); x.hidden = !inp.value; clearTimeout(t); elegido = null; ok.textContent = ''; alElegir(null, inp.value.trim());
+      if (q.length < 3) { res.hidden = true; return; }
+      var yo = ++sec; pintarR([], q, true);
+      t = setTimeout(function () { buscarDirecciones(q).then(function (l) { if (yo === sec) pintarR(l, q, false); }, function () { if (yo === sec) { res.hidden = false; res.innerHTML = '<div class="k-dir-msg">Sin conexión para buscar direcciones.</div>'; } }); }, 450);
+    }
+    inp.addEventListener('input', buscarYa);
+    x.onclick = function () { inp.value = ''; buscarYa(); inp.focus(); };
+    res.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-i]'); if (!b) return;
+      elegido = res._l[+b.dataset.i]; inp.value = elegido.dir; res.hidden = true; x.hidden = false;
+      ok.innerHTML = '✅ <span style="font-weight:700;color:#66bb6a">' + esc(elegido.tit) + '</span> · ' + esc(elegido.sub) + ' · ubicado en el mapa';
+      alElegir(elegido, elegido.dir);
+    });
+    if (inicial) { inp.value = inicial; buscarYa(); }
+    return inp;
   }
   function pintarDirRes(lst, q, cargando) {
     dirRes.hidden = false;

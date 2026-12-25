@@ -1,11 +1,11 @@
 {
-  "versionCode": 50,
-  "versionName": "6.0",
+  "versionCode": 51,
+  "versionName": "6.1",
   "tamano": "2,4 MB",
   "apk": "https://raw.githubusercontent.com/BYRONBOYDCL/dival-actualizaciones/main/DistribuidoraDival.apk",
   "web": "https://byronboydcl.github.io/dival-actualizaciones/app/",
   "notas": [
-    "Buscador de direcciones para agregar clientes (como Spoke)",
-    "Seleccionar el punto en el mapa"
+    "Cliente no encontrado: buscar la dirección con alternativas y ponerle nombre",
+    "Solo direcciones de Coquimbo y La Serena"
   ]
 }
