@@ -1,10 +1,11 @@
 {
-  "versionCode": 45,
-  "versionName": "5.5",
+  "versionCode": 46,
+  "versionName": "5.6",
   "tamano": "2,4 MB",
   "apk": "https://raw.githubusercontent.com/BYRONBOYDCL/dival-actualizaciones/main/DistribuidoraDival.apk",
   "web": "https://byronboydcl.github.io/dival-actualizaciones/app/",
   "notas": [
-    "Mapa: cliente siguiente en verde, demás en amarillo y recorrido más fino"
+    "Ruta más rápida por tiempos reales de manejo (hasta 30 clientes)",
+    "Orden manual con ▲▼ recalcula km y horas de llegada"
   ]
 }

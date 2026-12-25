@@ -459,7 +459,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <a class="opcion" href="#desh"><span class="ic" data-ico="doc"></span><span class="tx"><b>Suma Desh facturas</b><small>Por cliente, para facturar</small></span><span class="fl" data-ico="next"></span></a>
     <a class="opcion" href="#cuenta"><span class="ic" data-ico="bank"></span><span class="tx"><b>Cuenta bancaria &amp; contacto</b><small>Depósitos y WhatsApp</small></span><span class="fl" data-ico="next"></span></a>
   </div>
-  <div class="version"><span id="verApp">Versión 5.5</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
+  <div class="version"><span id="verApp">Versión 5.6</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
   <div class="autor">Aplicación creada por Byron Boyd</div>
 </section>
 
@@ -1383,7 +1383,75 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   // Un tramo de la ruta. fijo = respeta el orden dado; si no, OSRM elige el orden (parte del primero y, si hay empresa, termina en ella)
+  // Orden por tiempos reales: pide a OSRM la tabla de minutos de manejo entre todos los puntos.
+  // Hasta 12 paradas: orden exacto (prueba todas las combinaciones). De 13 a 30+: búsqueda mejorada (2-opt + mover tramos, varios intentos).
   function tramo(pts, fijo, fin) {
+    var medios = pts.length - 1 - (fin ? 1 : 0);
+    if (fijo || medios < 2 || pts.length > 90) return tramoOSRM(pts, fijo, fin);
+    return ordenMatriz(pts, fin).then(function (orden) { return tramoOSRM(orden, true, fin); }, function () { return tramoOSRM(pts, false, fin); });
+  }
+  function ordenMatriz(pts, fin) {
+    var c = pts.map(function (p) { return p.lon.toFixed(6) + ',' + p.lat.toFixed(6); }).join(';');
+    return json('https://router.project-osrm.org/table/v1/driving/' + c + '?annotations=duration').then(function (o) {
+      var D = o && o.code === 'Ok' && o.durations; if (!D) throw new Error('sin tabla');
+      var idx = resolverOrden(D, pts.length, !!fin);
+      return idx.map(function (i) { return pts[i]; });
+    });
+  }
+  // D: matriz de segundos; el punto 0 es la partida y, si conFin, el último es la llegada fija. Devuelve el orden de índices.
+  function resolverOrden(D, n, conFin) {
+    var ult = conFin ? n - 1 : -1, mid = [];
+    for (var i = 1; i < n; i++) if (i !== ult) mid.push(i);
+    function d(a, b) { var v = D[a] && D[a][b]; return v == null ? 1e9 : v; }
+    var k = mid.length;
+    if (k <= 12) {   // exacto
+      var FULL = 1 << k, dp = new Float64Array(FULL * k).fill(Infinity), par = new Int8Array(FULL * k).fill(-1), j, m, t;
+      for (j = 0; j < k; j++) dp[(1 << j) * k + j] = d(0, mid[j]);
+      for (m = 1; m < FULL; m++) for (j = 0; j < k; j++) {
+        if (!(m & (1 << j))) continue; var v = dp[m * k + j]; if (v === Infinity) continue;
+        for (t = 0; t < k; t++) { if (m & (1 << t)) continue; var nm = m | (1 << t), cc = v + d(mid[j], mid[t]); if (cc < dp[nm * k + t]) { dp[nm * k + t] = cc; par[nm * k + t] = j; } }
+      }
+      var mejor = Infinity, fj = 0;
+      for (j = 0; j < k; j++) { var tot = dp[(FULL - 1) * k + j] + (conFin ? d(mid[j], ult) : 0); if (tot < mejor) { mejor = tot; fj = j; } }
+      var seq = [], mm = FULL - 1, cur = fj;
+      while (cur >= 0) { seq.unshift(mid[cur]); var pj = par[mm * k + cur]; mm &= ~(1 << cur); cur = pj; }
+      return [0].concat(seq, conFin ? [ult] : []);
+    }
+    // muchas paradas: varios intentos + mejoras locales
+    function costo(p) { var s = d(0, p[0]); for (var q = 1; q < p.length; q++) s += d(p[q - 1], p[q]); return s + (conFin ? d(p[p.length - 1], ult) : 0); }
+    function mejorar(p) {
+      var best = costo(p), hubo = true, vueltas = 0;
+      while (hubo && vueltas++ < 60) {
+        hubo = false;
+        for (var a = 0; a < p.length - 1; a++) for (var b = a + 1; b < p.length; b++) {   // 2-opt
+          var q = p.slice(0, a).concat(p.slice(a, b + 1).reverse(), p.slice(b + 1)), c = costo(q);
+          if (c < best - 1e-6) { p = q; best = c; hubo = true; }
+        }
+        for (var L = 1; L <= 3; L++) for (a = 0; a + L <= p.length; a++) {   // mover un tramo de 1 a 3 paradas
+          var seg = p.slice(a, a + L), resto = p.slice(0, a).concat(p.slice(a + L));
+          for (var pos = 0; pos <= resto.length; pos++) {
+            if (pos === a) continue;
+            q = resto.slice(0, pos).concat(seg, resto.slice(pos)); c = costo(q);
+            if (c < best - 1e-6) { p = q; best = c; hubo = true; break; }
+          }
+        }
+      }
+      return { p: p, c: best };
+    }
+    function vecino(primero) {   // vecino más cercano, partiendo por "primero"
+      var r = mid.filter(function (x) { return x !== primero; }), p = [primero], act = primero;
+      while (r.length) { var bi = 0; for (var q = 1; q < r.length; q++) if (d(act, r[q]) < d(act, r[bi])) bi = q; act = r.splice(bi, 1)[0]; p.push(act); }
+      return p;
+    }
+    var semilla = 12345; function azar() { semilla = (semilla * 16807) % 2147483647; return semilla / 2147483647; }
+    var cand = [], prim = mid.slice().sort(function (x, y) { return d(0, x) - d(0, y); }).slice(0, 6);
+    prim.forEach(function (x) { cand.push(vecino(x)); });
+    for (var r = 0; r < 6; r++) { var sh = mid.slice(); for (i = sh.length - 1; i > 0; i--) { var z = Math.floor(azar() * (i + 1)), tmp = sh[i]; sh[i] = sh[z]; sh[z] = tmp; } cand.push(sh); }
+    var gan = null;
+    cand.forEach(function (p) { var x = mejorar(p); if (!gan || x.c < gan.c) gan = x; });
+    return [0].concat(gan.p, conFin ? [ult] : []);
+  }
+  function tramoOSRM(pts, fijo, fin) {
     var c = pts.map(function (p) { return p.lon.toFixed(6) + ',' + p.lat.toFixed(6); }).join(';');
     var url = 'https://router.project-osrm.org/' + (fijo ? 'route/v1/driving/' + c + '?overview=full&geometries=geojson'
       : 'trip/v1/driving/' + c + '?source=first' + (fin ? '&destination=last' : '') + '&roundtrip=false&overview=full&geometries=geojson');
@@ -1404,7 +1472,8 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   // Mejor ruta: ubica direcciones, toma la ubicación actual como partida y pide el orden por calles (OSRM)
-  function optimizar() {
+  function optimizar(op) {
+    var fijoManual = !!(op && op.fijo);
     var r = rutaDia(); if (r.ids.length < 2) { aviso('Elige al menos 2 clientes para ordenar la ruta'); return; }
     var e = estados();
     var ids = r.ids.filter(function (id) { return !e[id]; });               // solo los que faltan por entregar
@@ -1449,7 +1518,7 @@ document.addEventListener('DOMContentLoaded', function () {
       return cadenaR.then(function () {
         var B = (desde ? [desde] : []).concat(restL, fin ? [fin] : []);
         if (B.length < 2) return res;
-        return tramo(B, false, fin).then(function (r) {
+        return tramo(B, fijoManual, fin).then(function (r) {
           sumar(r);
           res.orden = res.orden.concat(r.orden.filter(function (p) { return p !== desde && p !== fin; }));
           return res;
@@ -1461,9 +1530,10 @@ document.addEventListener('DOMContentLoaded', function () {
       nueva.ids = hechos.concat(res.orden.map(function (c) { return c.id; }), fallas.map(function (c) { return c.id; }));
       if (!res.orden.length && listos.length) nueva.ids = hechos.concat(listos.map(function (c) { return c.id; }), fallas.map(function (c) { return c.id; }));
       nueva.optimizada = true; nueva.km = res.km; nueva.min = res.min; nueva.calles = !!res.calles; nueva.sinUbicar = fallas.map(function (c) { return c.id; });
-      nueva.tramos = res.tramos || {}; nueva.linea = res.linea || []; nueva.inicio = res.inicio || null; nueva.fin = res.fin ? { lat: res.fin.lat, lon: res.fin.lon } : null; nueva.hora = Date.now();
+      nueva.tramos = res.tramos || {}; nueva.linea = res.linea || []; nueva.inicio = res.inicio || null; nueva.fin = res.fin ? { lat: res.fin.lat, lon: res.fin.lon } : null; nueva.hora = Date.now(); nueva.manual = fijoManual;
       guardarRuta(nueva); vista = 'ruta'; pintar();
       if (fallas.length) aviso('No se encontró en el mapa: ' + fallas.map(function (c) { return c.nombre; }).join(', ') + '. Quedaron al final; revisa su dirección.', 5000);
+      else if (fijoManual) aviso('Tiempos recalculados con su orden', 2200);
       else aviso('Ruta ordenada: ' + res.orden.length + ' clientes' + (prios.length ? ' · prioridad primero' : '') + (res.fin ? ' · termina en la empresa' : ''), 2500);
     }).catch(function (err) { caja.cerrar(); aviso('No se pudo ordenar la ruta: ' + (err && err.message ? err.message : err) + ' Revisa tu conexión.', 4500); });
   }
@@ -1500,7 +1570,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (!sel.length) { lista.innerHTML = h + '<div class="tarjeta cli-vacio">No hay clientes en la ruta de hoy.<br>En <b>Todos los clientes</b> toca el <b>+</b> a la derecha de cada cliente para agregarlo.</div>'; return; }
       var pendientes = sel.filter(function (id) { return !e[id]; });
       h += '<div class="tarjeta k-ruta-info">' +
-        (rd.optimizada ? '<b>✅ Ruta ordenada</b><span>' + (rd.km ? (rd.calles ? '' : '≈ ') + rd.km.toFixed(1).replace('.', ',') + ' km · ' + (rd.calles ? '' : '≈ ') + Math.round(rd.min) + ' min de manejo' : '') + (rd.calles ? ' · por calles' : ' · estimado en línea recta') + '</span>'
+        (rd.optimizada ? '<b>' + (rd.manual ? '✋ Orden manual' : '✅ Ruta ordenada') + '</b><span>' + (rd.km ? (rd.calles ? '' : '≈ ') + rd.km.toFixed(1).replace('.', ',') + ' km · ' + (rd.calles ? '' : '≈ ') + Math.round(rd.min) + ' min de manejo' : '') + (rd.calles ? ' · por calles' : ' · estimado en línea recta') + '</span>'
                        : '<b>Ruta sin ordenar</b><span>Toca "Ordenar mejor ruta" para que la app calcule el orden más rápido desde donde estás. También puedes moverlos con ▲▼.</span>') +
         '<div class="botones"><button class="prim" id="kOpt">' + ICO.nav + 'Ordenar mejor ruta</button><button id="kLimpiarRuta" class="peligro">' + ICO.trash + 'Vaciar ruta</button></div>' +
         '<div class="mini">' + pendientes.length + ' por entregar · ' + (sel.length - pendientes.length) + ' listos · toca ⚡ para entregar un cliente primero</div></div>';
@@ -1524,7 +1594,7 @@ document.addEventListener('DOMContentLoaded', function () {
         '</span></button><button class="cli-ed" data-edbase="1" aria-label="Editar empresa">' + ICO.edit + '</button></div>';
       lista.innerHTML = h;
       if (window.L && conPunto.length) dibujarMapa(rd, sel, e, sigId);
-      document.getElementById('kOpt').onclick = optimizar;
+      document.getElementById('kOpt').onclick = function () { optimizar(); };
       document.getElementById('kLimpiarRuta').onclick = function () { if (!confirm('¿Vaciar la ruta de hoy? Los clientes siguen en tu lista.')) return; guardarRuta({ fecha: hoy(), ids: [], optimizada: false }); pintar(); };
       return;
     }
@@ -1565,6 +1635,8 @@ document.addEventListener('DOMContentLoaded', function () {
     if (i < 0 || j < 0 || j >= rd.ids.length) return;
     rd.ids.splice(j, 0, rd.ids.splice(i, 1)[0]);
     rd.optimizada = false; rd.tramos = {}; rd.linea = []; guardarRuta(rd); pintar();
+    // al dejar de mover, recalcula km, minutos y horas de llegada con el orden elegido a mano
+    clearTimeout(mover.t); mover.t = setTimeout(function () { if (rutaDia().ids.filter(function (x) { return !estados()[x]; }).length > 1) optimizar({ fijo: true }); }, 1500);
   }
   // Prioridad: el cliente pasa adelante (1°, 2°, 3°… en el orden en que se tocan) y el resto se vuelve a ordenar
   function priorizar(id) {
