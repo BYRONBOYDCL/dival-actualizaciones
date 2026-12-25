@@ -1,11 +1,11 @@
 {
-  "versionCode": 52,
-  "versionName": "6.2",
+  "versionCode": 53,
+  "versionName": "6.3",
   "tamano": "2,4 MB",
   "apk": "https://raw.githubusercontent.com/BYRONBOYDCL/dival-actualizaciones/main/DistribuidoraDival.apk",
   "web": "https://byronboydcl.github.io/dival-actualizaciones/app/",
   "notas": [
-    "Ruta en dos turnos: Coquimbo en la mañana, almuerzo y carga, La Serena en la tarde",
-    "Calculadora estilo iPhone en el menú"
+    "Prioridad ⚡ va primero aunque sea de La Serena",
+    "Sin parada de almuerzo en la lista"
   ]
 }

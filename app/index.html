@@ -277,7 +277,6 @@
   .k-pin.fin { background:#ffb300; color:#111; font-size:15px; }
   .cli.fin { border-style:dashed; border-color:#ffb300; }
   .k-zona { margin:14px 4px 6px; font-weight:800; font-size:15px; letter-spacing:.3px; color:#ffb300; }
-  .cli.k-pausa { border-color:#66bb6a; }
   .k-pin.inicio { width:26px; height:26px; line-height:22px; background:#33ccff; font-size:10px; }
   .leaflet-container { font-family:Inter,sans-serif; background:#1a1a1a; }
   .k-osm { filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.85) saturate(.6); }
@@ -625,7 +624,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <a class="opcion" href="#calc"><span class="ic" data-ico="calc"></span><span class="tx"><b>Calculadora</b><small>Revisar cálculos en terreno</small></span><span class="fl" data-ico="next"></span></a>
     <a class="opcion" href="#cuenta"><span class="ic" data-ico="bank"></span><span class="tx"><b>Cuenta bancaria &amp; contacto</b><small>Depósitos y WhatsApp</small></span><span class="fl" data-ico="next"></span></a>
   </div>
-  <div class="version"><span id="verApp">Versión 6.2</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
+  <div class="version"><span id="verApp">Versión 6.3</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
   <div class="autor">Aplicación creada por Byron Boyd</div>
 </section>
 
@@ -1786,11 +1785,22 @@ document.addEventListener('DOMContentLoaded', function () {
       var coq = listos.filter(function (c) { return zonaDe(c) !== 'serena'; }), ser = listos.filter(function (c) { return zonaDe(c) === 'serena'; });
       listos.forEach(function (c) { res.zonas[c.id] = zonaDe(c) === 'serena' ? 'serena' : 'coquimbo'; });
       // Como trabaja DIVAL: primero todo Coquimbo, vuelta a la empresa a almorzar y cargar, luego La Serena y regreso a la empresa
+      // Los ⚡ van siempre primero, sean de Coquimbo o de La Serena (ej. un pedido grande en La Serena a primera hora)
       if (!fijoManual && coq.length && ser.length && fin) {
         var pausa = { lat: fin.lat, lon: fin.lon, __pausa: true };
-        return armar(coq, inicio, pausa).then(function (o1) {
-          res.orden = o1; res.pausaTras = o1.length ? o1[o1.length - 1].id : null;
-          return armar(ser, pausa, fin).then(function (o2) { res.orden = res.orden.concat(o2); return res; });
+        var prioT = de(prios), cadP = Promise.resolve(), desdeP = inicio;
+        if (prioT.length) {
+          var A0 = (inicio ? [inicio] : []).concat(prioT);
+          if (A0.length > 1) cadP = tramo(A0, true, null).then(sumar);
+          desdeP = prioT[prioT.length - 1];
+        }
+        var coqR = coq.filter(function (c) { return prioT.indexOf(c) < 0; }), serR = ser.filter(function (c) { return prioT.indexOf(c) < 0; });
+        return cadP.then(function () {
+          if (!coqR.length || !serR.length) return armar(coqR.concat(serR), desdeP, fin).then(function (o) { res.orden = prioT.concat(o); return res; });
+          return armar(coqR, desdeP, pausa).then(function (o1) {
+            res.orden = prioT.concat(o1); res.pausaTras = o1.length ? o1[o1.length - 1].id : null;
+            return armar(serR, pausa, fin).then(function (o2) { res.orden = res.orden.concat(o2); return res; });
+          });
         });
       }
       return armar(listos, inicio, fin).then(function (o) { res.orden = o; return res; });
@@ -1874,7 +1884,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var x = tr[id]; if (!x) { primero = false; return; }
         t += (primero && !rd.inicio ? 0 : x.min * 60000); primero = false;
         etas[id] = { hora: hhmm(t), km: x.km, t: t }; t += 5 * 60000;
-        if (id === rd.pausaTras && tr.__pausa) { t += tr.__pausa.min * 60000; pausa = { llega: t, km: tr.__pausa.km }; t += almuerzoMin() * 60000; pausa.sale = t; }
+        if (id === rd.pausaTras && tr.__pausa) t += tr.__pausa.min * 60000;   // vuelta a la empresa a cargar La Serena (no se muestra en la lista)
       });
       var etaFin = rd.optimizada && pendientes.length && tr.__fin ? { hora: hhmm(t + tr.__fin.min * 60000), km: tr.__fin.km } : null;
       var conPunto = sel.map(porId).filter(function (c) { return c && c.lat; });
@@ -1884,10 +1894,9 @@ document.addEventListener('DOMContentLoaded', function () {
       var zs = rd.zonas || {}, conZonas = rd.optimizada && rd.pausaTras && pendientes.indexOf(rd.pausaTras) >= 0, zAnt = null;
       h += sel.map(function (id, i) {
         var cab = '';
-        if (conZonas && !e[id] && zs[id] && zs[id] !== zAnt) { zAnt = zs[id]; cab = '<div class="k-zona">' + (zs[id] === 'serena' ? '🌆 Tarde · La Serena' : '🌅 Mañana · Coquimbo') + '</div>'; }
+        var zid = pr.indexOf(id) >= 0 ? 'prio' : zs[id];
+        if (conZonas && !e[id] && zid && zid !== zAnt) { zAnt = zid; cab = '<div class="k-zona">' + (zid === 'prio' ? '⚡ Primero · prioridad' : zid === 'serena' ? '🌆 Tarde · La Serena (después de pasar a la empresa)' : '🌅 Mañana · Coquimbo') + '</div>'; }
         var t = cab + tarjeta(porId(id), e, r, i + 1, id === sigId, true, (rd.sinUbicar || []).indexOf(id) >= 0, etas[id], pr.indexOf(id) + 1, amSet.indexOf(id) >= 0);
-        if (conZonas && id === rd.pausaTras) t += '<div class="cli fin k-pausa"><button class="cli-ir" data-irbase="1"><span class="ic">🍽️</span><span style="min-width:0"><b>Empresa · almuerzo y carga de La Serena</b><small>' + esc(base().direccion) + '</small>' +
-          (pausa ? '<div class="cli-eta">🕒 Llegada ≈ ' + hhmm(pausa.llega) + ' · ' + pausa.km.toFixed(1).replace('.', ',') + ' km · salida ≈ ' + hhmm(pausa.sale) + '</div>' : '') + '</span></button><button class="cli-ed" data-almuerzo="1" aria-label="Tiempo de almuerzo">' + ICO.edit + '</button></div>';
         return t;
       }).join('');
       var bf = base();

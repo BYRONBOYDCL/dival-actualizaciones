@@ -1,7 +1,7 @@
 // Service worker de DIVAL (versión web / iPhone).
 // Guarda la app para usarla sin internet. Siempre intenta traer lo más nuevo primero,
 // así cada vez que se abre con internet queda con la última versión.
-var CACHE = 'dival-6.2';
+var CACHE = 'dival-6.3';
 var ARCHIVOS = ["./", "conteo.js", "desh.js", "fondo.jpg", "fonts/LICENSE-Inter.txt", "fonts/inter-latin-400-normal.woff2", "fonts/inter-latin-600-normal.woff2", "fonts/inter-latin-800-normal.woff2", "icono-180.png", "icono-192.png", "icono-512.png", "icono-maskable-512.png", "index.html", "lib/leaflet.css", "lib/leaflet.js", "logo.svg", "logo_vertical.svg", "manifest.json", "suma.js", "terreno.js", "web.js", "western.js"];
 
 self.addEventListener('install', function (e) {
