@@ -1,11 +1,11 @@
 {
-  "versionCode": 49,
-  "versionName": "5.9",
+  "versionCode": 50,
+  "versionName": "6.0",
   "tamano": "2,4 MB",
   "apk": "https://raw.githubusercontent.com/BYRONBOYDCL/dival-actualizaciones/main/DistribuidoraDival.apk",
   "web": "https://byronboydcl.github.io/dival-actualizaciones/app/",
   "notas": [
-    "Respaldo automático de clientes en Descargas",
-    "Enviar y restaurar respaldo"
+    "Buscador de direcciones para agregar clientes (como Spoke)",
+    "Seleccionar el punto en el mapa"
   ]
 }

@@ -226,6 +226,18 @@
   .cli-resumen span { font-size:10.5px; letter-spacing:.03em; white-space:nowrap; text-transform:uppercase; opacity:.7; }
   .cli-resumen .ok b { color:#81c784; } .cli-resumen .no b { color:#ff8a80; }
   .cli-buscar input { width:100%; padding:13px 14px; font-size:16px; }
+  .k-dir { margin-bottom:10px; position:relative; }
+  .k-dir-caja { display:flex; align-items:center; gap:8px; background:#f3f5fa; border:2px solid #3a7bd5; border-radius:14px; padding:0 10px; }
+  .k-dir .k-dir-caja input#kDir { flex:1; min-width:0; -webkit-appearance:none; appearance:none; border-radius:0; border:0 !important; background:transparent !important; color:#111 !important; font-size:17px; padding:13px 2px; outline:none; box-shadow:none !important; }
+  .k-dir-caja input::placeholder { color:#667; }
+  .k-dir-lupa { font-size:18px; } .k-dir-x { background:none; border:0; color:#556; font-size:20px; padding:6px; }
+  .k-dir-res { background:#fff; color:#111; border-radius:14px; margin-top:6px; overflow:hidden; box-shadow:0 10px 30px rgba(0,0,0,.45); }
+  .k-dir-tit { background:#f3f5fa; color:#445; font-size:14px; padding:10px 14px; }
+  .k-dir-op { display:flex; align-items:center; gap:14px; width:100%; text-align:left; background:#fff; border:0; border-top:1px solid #eef0f4; padding:12px 14px; color:#111; font-family:inherit; }
+  .k-dir-op .ic { width:30px; height:30px; flex:none; display:grid; place-items:center; color:#5a6b8c; font-size:22px; }
+  .k-dir-op b { display:block; font-size:16px; font-weight:700; } .k-dir-op small { display:block; color:#5a6b8c; font-size:14px; margin-top:2px; }
+  .k-dir-msg { padding:14px; color:#556; font-size:15px; }
+  #kMapaSel { height:55vh; border-radius:14px; margin:8px 0; }
   .cli { display:flex; align-items:stretch; gap:0; margin-bottom:10px; border-radius:18px; overflow:hidden;
          background:linear-gradient(180deg,rgba(28,28,31,.94),rgba(18,18,20,.94)); border:1px solid rgba(255,255,255,.1); }
   .cli.ok { border-color:rgba(76,175,80,.55); } .cli.no { border-color:rgba(229,57,53,.6); } .cli.ruta { border-color:#ffb300; box-shadow:0 0 0 1px #ffb300 inset; }
@@ -462,7 +474,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <a class="opcion" href="#desh"><span class="ic" data-ico="doc"></span><span class="tx"><b>Suma Desh facturas</b><small>Por cliente, para facturar</small></span><span class="fl" data-ico="next"></span></a>
     <a class="opcion" href="#cuenta"><span class="ic" data-ico="bank"></span><span class="tx"><b>Cuenta bancaria &amp; contacto</b><small>Depósitos y WhatsApp</small></span><span class="fl" data-ico="next"></span></a>
   </div>
-  <div class="version"><span id="verApp">Versión 5.9</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
+  <div class="version"><span id="verApp">Versión 6.0</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
   <div class="autor">Aplicación creada por Byron Boyd</div>
 </section>
 
@@ -544,7 +556,11 @@ document.addEventListener('DOMContentLoaded', function () {
 <main id="tab-clientes" class="oculta">
   <div class="tarjeta">
     <div class="cli-resumen" id="kResumen"></div>
-    <div class="cli-buscar"><input id="kBuscar" type="search" placeholder="Buscar cliente o dirección" autocomplete="off"></div>
+    <div class="k-dir">
+      <div class="k-dir-caja"><span class="k-dir-lupa">📍</span><input id="kDir" type="text" placeholder="Buscar dirección para agregar" autocomplete="off" enterkeyhint="search"><button id="kDirX" class="k-dir-x" hidden aria-label="Borrar">✕</button></div>
+      <div id="kDirRes" class="k-dir-res" hidden></div>
+    </div>
+    <div class="cli-buscar"><input id="kBuscar" type="search" placeholder="Buscar en mis clientes" autocomplete="off"></div>
     <div class="botones">
       <button class="prim" id="kNuevo" data-ico="plus">Nuevo cliente</button>
       <button id="kMas" data-ico="list">Más opciones</button>
@@ -1339,6 +1355,9 @@ document.addEventListener('DOMContentLoaded', function () {
     return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
   }
   function miUbicacion() {
+    return miUbicacion0().then(function (u) { try { localStorage.setItem('ultima_ubic', JSON.stringify({ lat: +u.lat.toFixed(4), lon: +u.lon.toFixed(4) })); } catch (x) {} return u; });
+  }
+  function miUbicacion0() {
     if (window.Android && Android.ubicacion) return new Promise(function (ok, no) { var id = 'u' + (++sec); pend[id] = { ok: ok, no: no }; Android.ubicacion(id); });
     return new Promise(function (ok, no) {
       if (!navigator.geolocation) return no('Este teléfono no entrega ubicación.');
@@ -1975,6 +1994,106 @@ document.addEventListener('DOMContentLoaded', function () {
     f.querySelector('#kaR').onclick = function () { f.remove(); guardar(true); };
     f.querySelector('#kaA').onclick = function () { f.remove(); guardar(false); };
     f.querySelector('#kaX').onclick = function () { f.remove(); };
+  }
+
+  // ---------- Buscador de direcciones (estilo Spoke/Circuit): escribe una dirección, muestra las alternativas y la agrega como cliente ----------
+  var CENTRO = { lat: -29.94, lon: -71.29 };   // Coquimbo / La Serena, para priorizar resultados cercanos
+  var dirIn = document.getElementById('kDir'), dirRes = document.getElementById('kDirRes'), dirX = document.getElementById('kDirX');
+  var dirT = null, dirSec = 0, dirCache = {};
+  function buscarDirecciones(q) {
+    if (dirCache[q]) return Promise.resolve(dirCache[q]);
+    var cerca = g('ultima_ubic', null) || CENTRO;
+    var tt = ttClave() ? json('https://api.tomtom.com/search/2/search/' + encodeURIComponent(q) + '.json?key=' + ttClave() + '&countrySet=CL&typeahead=true&limit=7&language=es-419&lat=' + cerca.lat + '&lon=' + cerca.lon)
+      .then(function (o) {
+        return (o.results || []).filter(function (r) { return r.position; }).map(function (r) {
+          var a = r.address || {}, calle = (a.streetName ? a.streetName + (a.streetNumber ? ' ' + a.streetNumber : '') : '');
+          var tit = r.poi && r.poi.name ? r.poi.name : (calle || a.freeformAddress || q);
+          var sub = [r.poi && r.poi.name && calle ? calle : '', a.municipalitySubdivision, a.municipality, a.countrySecondarySubdivision !== a.municipality ? a.countrySecondarySubdivision : '', 'Chile'].filter(function (x, i, arr) { return x && arr.indexOf(x) === i; }).join(', ');
+          var pos = r.entryPoints && r.entryPoints[0] && r.entryPoints[0].position || r.position;   // la entrada del local, mejor para llegar
+          return { tit: tit, sub: sub, dir: (calle || a.freeformAddress || tit) + (a.municipality ? ', ' + a.municipality : ''), lat: pos.lat, lon: pos.lon, poi: r.poi && r.poi.name };
+        });
+      }) : Promise.reject();
+    return tt.catch(function () {   // respaldo: Photon (OpenStreetMap)
+      return json('https://photon.komoot.io/api/?limit=7&lang=default&lat=' + CENTRO.lat + '&lon=' + CENTRO.lon + '&q=' + encodeURIComponent(q)).then(function (o) {
+        return (o.features || []).filter(function (f) { return f.properties && f.properties.countrycode === 'CL'; }).map(function (f) {
+          var p = f.properties, calle = p.street ? p.street + (p.housenumber ? ' ' + p.housenumber : '') : (p.name || q);
+          return { tit: p.name && p.street ? p.name : calle, sub: [p.name && p.street ? calle : '', p.district, p.city || p.county, 'Chile'].filter(Boolean).join(', '),
+            dir: calle + (p.city ? ', ' + p.city : ''), lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], poi: p.name && p.street ? p.name : '' };
+        });
+      });
+    }).then(function (r) { dirCache[q] = r; return r; });
+  }
+  function pintarDirRes(lst, q, cargando) {
+    dirRes.hidden = false;
+    var h = '<div class="k-dir-tit">Añadir una nueva parada</div>';
+    if (cargando) h += '<div class="k-dir-msg">Buscando “' + esc(q) + '”…</div>';
+    else if (!lst.length) h += '<div class="k-dir-msg">No se encontraron direcciones. Pruebe con calle, número y comuna, o elija el punto en el mapa.</div>';
+    else h += lst.map(function (r, i) { return '<button class="k-dir-op" data-dir="' + i + '"><span class="ic">⊕</span><span><b>' + esc(r.tit) + '</b><small>' + esc(r.sub) + '</small></span></button>'; }).join('');
+    h += '<button class="k-dir-op" data-mapa="1"><span class="ic">🗺️</span><span><b>Seleccionar en el mapa</b></span></button>';
+    dirRes.innerHTML = h; dirRes._lst = lst;
+  }
+  function cerrarDir() { dirRes.hidden = true; dirRes.innerHTML = ''; }
+  dirIn.addEventListener('input', function () {
+    var q = dirIn.value.trim(); dirX.hidden = !dirIn.value; clearTimeout(dirT);
+    if (q.length < 3) { if (!q) cerrarDir(); else pintarDirRes([], q, false), dirRes.querySelector('.k-dir-msg').textContent = 'Escriba al menos 3 letras…'; return; }
+    var yo = ++dirSec; pintarDirRes([], q, true);
+    dirT = setTimeout(function () {
+      buscarDirecciones(q).then(function (lst) { if (yo === dirSec) pintarDirRes(lst, q, false); }, function () { if (yo === dirSec) { pintarDirRes([], q, false); dirRes.querySelector('.k-dir-msg').textContent = 'Sin conexión para buscar direcciones.'; } });
+    }, 450);
+  });
+  dirX.onclick = function () { dirIn.value = ''; dirX.hidden = true; cerrarDir(); dirIn.focus(); };
+  dirRes.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-dir],[data-mapa]'); if (!b) return;
+    if (b.dataset.mapa) { elegirEnMapa(); return; }
+    var r = dirRes._lst[+b.dataset.dir]; if (r) agregarDireccion(r);
+  });
+  function agregarDireccion(r) {
+    var yaEsta = db().filter(function (c) { return c.lat && km(c, r) < 0.03; })[0];
+    var f = document.createElement('div'); f.className = 'k-fondo';
+    f.innerHTML = '<div class="k-caja"><h3>➕ Agregar cliente</h3>' +
+      '<div class="k-nf"><b>' + esc(r.tit) + '</b><div class="mini" style="margin:2px 0 0">' + esc(r.sub) + ' · ubicado en el mapa ✓</div></div>' +
+      (yaEsta ? '<p class="ayuda" style="color:#ffb300">⚠️ En esta dirección ya tiene a <b>' + esc(yaEsta.nombre) + '</b>.</p>' : '') +
+      '<label>Nombre del cliente</label><input id="kaN" value="' + esc(r.poi || '') + '" placeholder="Ej. Crunchy Florida">' +
+      '<label>Dirección</label><input id="kaD" value="' + esc(r.dir) + '">' +
+      '<label>Nota (opcional)</label><input id="kaO" placeholder="Ej. entregar por atrás, horario">' +
+      '<label style="display:flex;align-items:center;gap:10px;text-transform:none;font-size:15px"><input type="checkbox" id="kaR" checked style="width:22px;height:22px"> Agregar también a la ruta de hoy</label>' +
+      '<div class="botones"><button class="prim" id="kaG">Guardar cliente</button></div><button class="luego" id="kaX">Cancelar</button></div>';
+    document.body.appendChild(f);
+    f.querySelector('#kaX').onclick = function () { f.remove(); };
+    setTimeout(function () { f.querySelector('#kaN').focus(); }, 100);
+    f.querySelector('#kaG').onclick = function () {
+      var n = f.querySelector('#kaN').value.trim(), d = f.querySelector('#kaD').value.trim() || r.dir;
+      if (!n) { f.querySelector('#kaN').focus(); aviso('Escriba el nombre del cliente'); return; }
+      var t = db(), c = { id: nuevoId(), nombre: n, direccion: d, nota: f.querySelector('#kaO').value.trim(), lat: r.lat, lon: r.lon, geo: d };
+      t.push(c); guardarDb(t);
+      if (f.querySelector('#kaR').checked) { var rd = rutaDia(); if (rd.ids.indexOf(c.id) < 0) { rd.ids.push(c.id); rd.optimizada = false; guardarRuta(rd); } }
+      f.remove(); dirIn.value = ''; dirX.hidden = true; cerrarDir(); pintar();
+      aviso('✅ ' + n + ' agregado' + (f.querySelector('#kaR').checked ? ' a sus clientes y a la ruta de hoy' : ' a sus clientes'), 2600);
+    };
+  }
+  function elegirEnMapa() {
+    var f = document.createElement('div'); f.className = 'k-fondo';
+    f.innerHTML = '<div class="k-caja"><h3>🗺️ Toque el punto exacto</h3><p class="ayuda">Mueva el mapa y toque donde está el local del cliente.</p><div id="kMapaSel"></div>' +
+      '<div id="kMsDir" class="mini" style="min-height:20px"></div><div class="botones"><button class="prim" id="kMsOk" disabled>Usar este punto</button></div><button class="luego" id="kMsX">Cancelar</button></div>';
+    document.body.appendChild(f);
+    if (!window.L) { f.querySelector('#kMsDir').textContent = 'El mapa no está disponible.'; }
+    var cerca = g('ultima_ubic', null) || CENTRO, m = window.L && L.map('kMapaSel', { zoomControl: true }).setView([cerca.lat, cerca.lon], 15), pin = null, punto = null;
+    if (m) {
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap', className: 'k-osm' }).addTo(m);
+      setTimeout(function () { m.invalidateSize(); }, 150);
+      m.on('click', function (e) {
+        punto = { lat: e.latlng.lat, lon: e.latlng.lng, tit: 'Punto en el mapa', sub: e.latlng.lat.toFixed(5) + ', ' + e.latlng.lng.toFixed(5), dir: e.latlng.lat.toFixed(6) + ', ' + e.latlng.lng.toFixed(6), poi: '' };
+        if (pin) pin.setLatLng(e.latlng); else pin = L.marker(e.latlng, { icon: L.divIcon({ className: '', html: '<div class="k-pin sig">📍</div>', iconSize: [30, 30], iconAnchor: [15, 15] }) }).addTo(m);
+        f.querySelector('#kMsOk').disabled = false; f.querySelector('#kMsDir').textContent = 'Buscando la dirección…';
+        var esto = punto;
+        (ttClave() ? json('https://api.tomtom.com/search/2/reverseGeocode/' + esto.lat.toFixed(6) + ',' + esto.lon.toFixed(6) + '.json?key=' + ttClave() + '&language=es-419') : Promise.reject())
+          .then(function (o) { var a = o.addresses && o.addresses[0] && o.addresses[0].address; if (!a) throw 0; var calle = a.streetName ? a.streetName + (a.streetNumber ? ' ' + a.streetNumber : '') : (a.freeformAddress || '');
+            if (punto !== esto) return; esto.tit = calle || esto.tit; esto.sub = [a.municipality, 'Chile'].filter(Boolean).join(', '); esto.dir = (calle || esto.dir) + (a.municipality ? ', ' + a.municipality : ''); f.querySelector('#kMsDir').textContent = esto.dir; })
+          .catch(function () { if (punto === esto) f.querySelector('#kMsDir').textContent = 'Punto elegido (sin nombre de calle)'; });
+      });
+    }
+    f.querySelector('#kMsX').onclick = function () { f.remove(); };
+    f.querySelector('#kMsOk').onclick = function () { if (!punto) return; f.remove(); agregarDireccion(punto); };
   }
 
   // Agregar / editar / eliminar
