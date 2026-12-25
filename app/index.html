@@ -239,7 +239,7 @@
   .cli-sel svg { width:22px; height:22px; }
   .cli-sel.on { background:linear-gradient(180deg,#ef4b46,#b71c1c); }
   .cli-sel.quitar { opacity:.65; }
-  .cli.sig { border-color:#33ccff; box-shadow:0 0 0 1px #33ccff inset; }
+  .cli.sig { border-color:#43a047; box-shadow:0 0 0 1px #43a047 inset; }
   .cli-num { font-size:18px; font-weight:900; color:#fff; }
   .k-tabs { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:0 0 12px; padding:5px; border-radius:16px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); }
   .k-tabs button { padding:11px 6px; border:0; border-radius:12px; background:none; color:#fff; font:700 14.5px Inter,sans-serif; opacity:.7; cursor:pointer; }
@@ -260,8 +260,8 @@
   .cli-mover button + button { border-top:1px solid rgba(255,255,255,.08); }
   .k-mapa-caja { padding:0 !important; overflow:hidden; }
   #kMapa { height:280px; background:#111; }
-  .k-pin { width:30px; height:30px; border-radius:50%; background:#e53935; color:#fff; font:800 14px/30px Inter,sans-serif; text-align:center; border:2px solid #fff; box-shadow:0 2px 8px rgba(0,0,0,.6); }
-  .k-pin.ok { background:#43a047; } .k-pin.no { background:#555; } .k-pin.sig { background:#0288d1; transform:scale(1.15); }
+  .k-pin { width:30px; height:30px; border-radius:50%; background:#ffb300; color:#111; font:800 14px/30px Inter,sans-serif; text-align:center; border:2px solid #fff; box-shadow:0 2px 8px rgba(0,0,0,.6); }
+  .k-pin.ok { background:#555; color:#fff; } .k-pin.no { background:#555; color:#fff; opacity:.8; } .k-pin.sig { background:#43a047; color:#fff; transform:scale(1.15); }
   .k-pin.fin { background:#ffb300; color:#111; font-size:15px; }
   .cli.fin { border-style:dashed; border-color:#ffb300; }
   .k-pin.inicio { width:26px; height:26px; line-height:22px; background:#33ccff; font-size:10px; }
@@ -459,7 +459,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <a class="opcion" href="#desh"><span class="ic" data-ico="doc"></span><span class="tx"><b>Suma Desh facturas</b><small>Por cliente, para facturar</small></span><span class="fl" data-ico="next"></span></a>
     <a class="opcion" href="#cuenta"><span class="ic" data-ico="bank"></span><span class="tx"><b>Cuenta bancaria &amp; contacto</b><small>Depósitos y WhatsApp</small></span><span class="fl" data-ico="next"></span></a>
   </div>
-  <div class="version"><span id="verApp">Versión 5.4</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
+  <div class="version"><span id="verApp">Versión 5.5</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
   <div class="autor">Aplicación creada por Byron Boyd</div>
 </section>
 
@@ -1479,7 +1479,7 @@ document.addEventListener('DOMContentLoaded', function () {
   function tarjeta(c, e, r, num, siguiente, enRutaDia, sinUbicar, eta, prio) {
     var st = e[c.id], enRuta = r && r.id === c.id && !st;
     var est = st === 'ok' ? '<div class="cli-est" style="color:#81c784">👍 Entregado hoy</div>' : st === 'no' ? '<div class="cli-est" style="color:#ff8a80">❌ No entregado hoy</div>' :
-              enRuta ? '<div class="cli-est" style="color:#ffb300">🚗 En ruta</div>' : siguiente ? '<div class="cli-est" style="color:#33ccff">➡️ Siguiente</div>' : '';
+              enRuta ? '<div class="cli-est" style="color:#ffb300">🚗 En ruta</div>' : siguiente ? '<div class="cli-est" style="color:#66bb6a">🟢 Siguiente</div>' : '';
     if (prio && !st) est += '<div class="cli-est" style="color:#ffb300">⚡ Prioridad ' + prio + '</div>';
     if (sinUbicar) est += '<div class="cli-est" style="color:#ffb300">⚠️ Dirección no encontrada en el mapa</div>';
     if (eta && !st) est += '<div class="cli-eta">🕒 Llegada ≈ ' + eta.hora + (eta.km ? ' · ' + eta.km.toFixed(1).replace('.', ',') + ' km' : '') + '</div>';
@@ -1545,17 +1545,16 @@ document.addEventListener('DOMContentLoaded', function () {
     // Mapa de OpenStreetMap (sin clave). Se oscurece con CSS para que combine con la app.
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap', className: 'k-osm' }).addTo(mapa);
     var pts = [];
-    // Recorrido: línea blanca fina con un borde oscuro muy delgado
+    // Recorrido: línea blanca fina semitransparente
     if (rd.linea && rd.linea.length > 1) {
-      L.polyline(rd.linea, { color: '#000', weight: 4.5, opacity: .55, lineJoin: 'round' }).addTo(mapa);
-      L.polyline(rd.linea, { color: '#fff', weight: 2.5, opacity: .95, lineJoin: 'round' }).addTo(mapa);
+      L.polyline(rd.linea, { color: '#fff', weight: 2, opacity: .55, lineJoin: 'round' }).addTo(mapa);
     }
     if (rd.inicio) { pts.push([rd.inicio.lat, rd.inicio.lon]); L.marker([rd.inicio.lat, rd.inicio.lon], { icon: L.divIcon({ className: '', html: '<div class="k-pin inicio">●</div>', iconSize: [26, 26], iconAnchor: [13, 13] }) }).addTo(mapa); }
     sel.forEach(function (id, i) {
       var c = porId(id); if (!c || !c.lat) return;
       var cls = e[id] === 'ok' ? 'ok' : e[id] === 'no' ? 'no' : id === sigId ? 'sig' : '';
       pts.push([c.lat, c.lon]);
-      L.marker([c.lat, c.lon], { icon: L.divIcon({ className: '', html: '<div class="k-pin ' + cls + '">' + (i + 1) + '</div>', iconSize: [30, 30], iconAnchor: [15, 15] }) })
+      L.marker([c.lat, c.lon], { icon: L.divIcon({ className: '', html: '<div class="k-pin ' + cls + '">' + (e[id] === 'ok' ? '✓' : i + 1) + '</div>', iconSize: [30, 30], iconAnchor: [15, 15] }) })
         .addTo(mapa).on('click', function () { irA(id); });
     });
     if (rd.fin) { pts.push([rd.fin.lat, rd.fin.lon]); L.marker([rd.fin.lat, rd.fin.lon], { zIndexOffset: -100, icon: L.divIcon({ className: '', html: '<div class="k-pin fin">🏁</div>', iconSize: [30, 30], iconAnchor: [15, 15] }) }).addTo(mapa).on('click', irBase); }

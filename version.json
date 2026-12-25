@@ -1,10 +1,10 @@
 {
-  "versionCode": 44,
-  "versionName": "5.4",
+  "versionCode": 45,
+  "versionName": "5.5",
   "tamano": "2,4 MB",
   "apk": "https://raw.githubusercontent.com/BYRONBOYDCL/dival-actualizaciones/main/DistribuidoraDival.apk",
   "web": "https://byronboydcl.github.io/dival-actualizaciones/app/",
   "notas": [
-    "Recorrido del mapa en línea blanca fina"
+    "Mapa: cliente siguiente en verde, demás en amarillo y recorrido más fino"
   ]
 }
