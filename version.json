@@ -1,11 +1,11 @@
 {
-  "versionCode": 51,
-  "versionName": "6.1",
+  "versionCode": 52,
+  "versionName": "6.2",
   "tamano": "2,4 MB",
   "apk": "https://raw.githubusercontent.com/BYRONBOYDCL/dival-actualizaciones/main/DistribuidoraDival.apk",
   "web": "https://byronboydcl.github.io/dival-actualizaciones/app/",
   "notas": [
-    "Cliente no encontrado: buscar la dirección con alternativas y ponerle nombre",
-    "Solo direcciones de Coquimbo y La Serena"
+    "Ruta en dos turnos: Coquimbo en la mañana, almuerzo y carga, La Serena en la tarde",
+    "Calculadora estilo iPhone en el menú"
   ]
 }

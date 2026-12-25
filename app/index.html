@@ -276,6 +276,8 @@
   .k-pin.ok { background:#555; color:#fff; } .k-pin.no { background:#555; color:#fff; opacity:.8; } .k-pin.sig { background:#43a047; color:#fff; transform:scale(1.15); }
   .k-pin.fin { background:#ffb300; color:#111; font-size:15px; }
   .cli.fin { border-style:dashed; border-color:#ffb300; }
+  .k-zona { margin:14px 4px 6px; font-weight:800; font-size:15px; letter-spacing:.3px; color:#ffb300; }
+  .cli.k-pausa { border-color:#66bb6a; }
   .k-pin.inicio { width:26px; height:26px; line-height:22px; background:#33ccff; font-size:10px; }
   .leaflet-container { font-family:Inter,sans-serif; background:#1a1a1a; }
   .k-osm { filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.85) saturate(.6); }
@@ -396,6 +398,27 @@
   #inicio .lic { margin:0 auto 2px; padding:7px 14px; font-size:13.5px; }
   #inicio .menu { gap:8px; }
   #inicio .opcion { min-height:0; padding:9px 14px 9px 10px; }
+  /* Calculadora estilo iPhone */
+  body:has(#tab-calc:not(.oculta)) { background:#000 !important; }
+  body:has(#tab-calc:not(.oculta))::before, body:has(#tab-calc:not(.oculta))::after { display:none !important; }
+  #tab-calc { padding:0 !important; }
+  .calc { display:flex; flex-direction:column; justify-content:flex-end; height:calc(100dvh - 96px); max-width:460px; margin:0 auto; padding:0 16px max(18px, env(safe-area-inset-bottom)); background:#000; position:relative; }
+  .calc-pantalla { flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:flex-end; padding:0 8px 14px; min-height:0; user-select:none; -webkit-user-select:none; }
+  .calc-expr { color:#8e8e93; font-size:26px; font-weight:400; min-height:32px; text-align:right; word-break:break-all; line-height:1.15; }
+  .calc-num { color:#fff; font-size:88px; font-weight:300; line-height:1; white-space:nowrap; letter-spacing:-2px; font-family:-apple-system, 'SF Pro Display', Inter, 'Helvetica Neue', sans-serif; }
+  .calc-teclas { display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; }
+  .calc-teclas button { aspect-ratio:1; border-radius:50%; border:0; background:#333; color:#fff; font-size:36px; font-weight:400; font-family:-apple-system, 'SF Pro Display', Inter, sans-serif; padding:0; display:grid; place-items:center; transition:filter .15s, background .15s; -webkit-tap-highlight-color:transparent; }
+  .calc-teclas button:active { filter:brightness(1.6); }
+  .calc-teclas button.f { background:#a5a5a5; color:#000; font-size:30px; font-weight:500; }
+  .calc-teclas button.f:active { filter:brightness(1.25); }
+  .calc-teclas button.o { background:#ff9f0a; font-size:42px; }
+  .calc-teclas button.o.activo { background:#fff; color:#ff9f0a; }
+  .calc-teclas button.h svg { width:30px; height:30px; }
+  .calc-hist { position:absolute; inset:0 16px auto 16px; max-height:55%; overflow:auto; background:#1c1c1e; border-radius:18px; padding:8px 4px; z-index:2; box-shadow:0 10px 40px rgba(0,0,0,.6); }
+  .calc-hist .it { display:block; width:100%; text-align:right; background:none; border:0; border-bottom:1px solid #2c2c2e; padding:10px 14px; color:#fff; font-family:inherit; }
+  .calc-hist .it small { display:block; color:#8e8e93; font-size:15px; } .calc-hist .it b { font-size:24px; font-weight:400; }
+  .calc-hist .vacio { color:#8e8e93; text-align:center; padding:18px; }
+  .calc-hist .borrar { display:block; margin:8px auto 4px; background:none; border:0; color:#ff9f0a; font-size:16px; }
   #inicio .opcion .ic { width:40px; height:40px; }
   #inicio .autor { margin-top:-8px; }
   @media (max-height:690px) {
@@ -441,6 +464,7 @@ window.ICO = (function () {
     paste: i('<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>'),
     box: i('<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>'),
     list: i('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'),
+    calc: i('<rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M8 6.5h8M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h.01M15.5 18h.01"/>'),
     bank: i('<path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18M12 3 3 8h18z"/>'),
     phone: i('<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>'),
     chat: i('<path d="M21 11.5a8.4 8.4 0 0 1-12.5 7.4L3 21l2.1-5.3A8.4 8.4 0 1 1 21 11.5z"/>'),
@@ -462,6 +486,132 @@ document.addEventListener('DOMContentLoaded', function () {
   Array.prototype.forEach.call(document.querySelectorAll('[data-ico]'), function (e) { e.insertAdjacentHTML('afterbegin', ICO[e.getAttribute('data-ico')]); });
 });
 </script>
+<script>
+// ---------- Calculadora estilo iPhone (respeta × ÷ antes de + −, % y +/− como en iPhone, coma decimal chilena) ----------
+document.addEventListener('DOMContentLoaded', function () {
+  var num = document.getElementById('cNum'), expr = document.getElementById('cExpr'), ac = document.getElementById('cAC'), hist = document.getElementById('cHist');
+  if (!num) return;
+  var tok = [], cur = '', resultado = null, recien = false, ultOp = null, ultVal = null, opActivo = null;
+  var SIM = { '+': '+', '-': '−', '*': '×', '/': '÷' };
+  function redondo(x) { if (!isFinite(x)) return x; return parseFloat(x.toPrecision(12)); }
+  function fmt(x, crudo) {
+    if (x === null || x === undefined || x === '') return '0';
+    if (typeof x === 'number') {
+      if (!isFinite(x)) return 'Error';
+      var a = Math.abs(x);
+      if (a !== 0 && (a >= 1e15 || a < 1e-9)) return x.toExponential(5).replace('.', ',').replace('e+', 'e');
+      x = String(redondo(x));
+    }
+    var neg = x[0] === '-', t = neg ? x.slice(1) : x, p = t.split('.'), ent = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return (neg ? '-' : '') + ent + (p.length > 1 ? ',' + p[1] : '');
+  }
+  function evaluar(t) {   // precedencia: × ÷ antes de + −
+    if (!t.length) return 0;
+    var a = [t[0]];
+    for (var i = 1; i < t.length; i += 2) {
+      var op = t[i], b = t[i + 1];
+      if (op === '*' || op === '/') { var x = a.pop(); a.push(op === '*' ? x * b : x / b); } else a.push(op, b);
+    }
+    var r = a[0];
+    for (i = 1; i < a.length; i += 2) r = a[i] === '+' ? r + a[i + 1] : r - a[i + 1];
+    return redondo(r);
+  }
+  function textoExpr(t, c) { return t.map(function (x) { return typeof x === 'number' ? fmt(x) : SIM[x]; }).join(' ') + (c !== '' && c !== undefined ? ' ' + fmt(c) : ''); }
+  function pintar() {
+    var v = cur !== '' ? fmt(cur) : (tok.length && typeof tok[tok.length - 1] === 'number' ? fmt(tok[tok.length - 1]) : resultado !== null ? fmt(resultado) : (tok.length >= 2 ? fmt(tok[tok.length - 2]) : '0'));
+    num.textContent = v;
+    var L = v.replace(/[.,-]/g, '').length + (v.length - v.replace(/[.,-]/g, '').length) * 0.4;
+    num.style.fontSize = (L <= 6 ? 88 : Math.max(34, Math.floor(88 * 6.3 / L))) + 'px';
+    expr.textContent = recien ? expr.textContent : textoExpr(tok, cur);
+    ac.textContent = (cur !== '' || (tok.length && !recien)) ? '⌫' : 'AC';
+    Array.prototype.forEach.call(document.querySelectorAll('.calc-teclas .o'), function (b) { b.classList.toggle('activo', opActivo && b.dataset.k === opActivo && cur === ''); });
+  }
+  function digito(d) {
+    if (recien) { tok = []; resultado = null; recien = false; expr.textContent = ''; }
+    if (cur.replace(/[-.]/g, '').length >= 15) return;
+    if (d === ',') { if (cur.indexOf('.') >= 0) return; cur = (cur === '' || cur === '-') ? cur + '0.' : cur + '.'; }
+    else cur = (cur === '0') ? d : (cur === '-0' ? '-' + d : cur + d);
+    opActivo = null;
+  }
+  function operador(op) {
+    if (recien) { tok = [resultado === null ? 0 : resultado]; recien = false; }
+    if (cur !== '') { tok.push(parseFloat(cur)); cur = ''; }
+    if (!tok.length) tok.push(0);
+    if (typeof tok[tok.length - 1] === 'string') tok[tok.length - 1] = op; else tok.push(op);
+    opActivo = op;
+  }
+  function igual() {
+    if (recien) {   // repetir la última operación, como en iPhone
+      if (ultOp === null) return;
+      var t0 = [resultado, ultOp, ultVal]; resultado = evaluar(t0); expr.textContent = textoExpr(t0); guardarHist(expr.textContent, resultado); return;
+    }
+    if (cur !== '') { tok.push(parseFloat(cur)); cur = ''; }
+    if (!tok.length) return;
+    if (typeof tok[tok.length - 1] === 'string') tok.push(evaluar(tok.slice(0, -1).length ? [tok[tok.length - 2]] : [0]));   // 8 × = → 64, como en iPhone
+    if (tok.length >= 3) { ultOp = tok[tok.length - 2]; ultVal = tok[tok.length - 1]; }
+    resultado = evaluar(tok); expr.textContent = textoExpr(tok); recien = true; opActivo = null;
+    if (tok.length >= 3) guardarHist(expr.textContent, resultado);
+    tok = [];
+  }
+  function borrar() {
+    if (ac.textContent === 'AC') { tok = []; cur = ''; resultado = null; recien = false; ultOp = null; opActivo = null; expr.textContent = ''; return; }
+    if (cur !== '') { cur = cur.slice(0, -1); if (cur === '-' || cur === '-0') cur = ''; return; }
+    var x = tok.pop(); if (typeof x === 'number') cur = String(x).slice(0, -1); opActivo = null;
+  }
+  function signo() {
+    if (recien) { tok = []; cur = String(-resultado); recien = false; return; }
+    if (cur === '') { if (tok.length && typeof tok[tok.length - 1] === 'number') cur = String(-tok.pop()); else cur = '-0'; return; }
+    cur = cur[0] === '-' ? cur.slice(1) : '-' + cur;
+  }
+  function porcentaje() {
+    if (recien) { tok = []; cur = String(redondo(resultado / 100)); recien = false; return; }
+    if (cur === '') return;
+    var v = parseFloat(cur), n = tok.length;
+    if (n >= 2 && (tok[n - 1] === '+' || tok[n - 1] === '-')) v = redondo(evaluar(tok.slice(0, n - 1)) * v / 100);   // 50 + 10% = 55
+    else v = redondo(v / 100);
+    cur = String(v);
+  }
+  function leerHist() { try { return JSON.parse(localStorage.getItem('calc_hist') || '[]'); } catch (e) { return []; } }
+  function guardarHist(e, r) { var h = leerHist(); h.unshift({ e: e, r: r }); try { localStorage.setItem('calc_hist', JSON.stringify(h.slice(0, 40))); } catch (x) {} }
+  function verHist() {
+    if (!hist.hidden) { hist.hidden = true; return; }
+    var h = leerHist();
+    hist.innerHTML = (h.length ? h.map(function (x, i) { return '<button class="it" data-h="' + i + '"><small>' + x.e + '</small><b>' + fmt(x.r) + '</b></button>'; }).join('') + '<button class="borrar" data-hb="1">Borrar historial</button>' : '<div class="vacio">Sin cálculos todavía</div>');
+    hist.hidden = false;
+  }
+  hist.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-h]'), z = ev.target.closest('[data-hb]');
+    if (z) { try { localStorage.removeItem('calc_hist'); } catch (x) {} hist.hidden = true; return; }
+    if (b) { var x = leerHist()[+b.dataset.h]; if (x) { if (recien) { tok = []; recien = false; expr.textContent = ''; } cur = String(x.r); opActivo = null; } hist.hidden = true; pintar(); }
+  });
+  document.querySelector('[data-k="hist"]').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>';
+  document.getElementById('cTeclas').addEventListener('click', function (ev) {
+    var b = ev.target.closest('button'); if (!b) return; var k = b.dataset.k;
+    if (k !== 'hist') hist.hidden = true;
+    if (/^[0-9,]$/.test(k)) digito(k);
+    else if (SIM[k]) operador(k);
+    else if (k === '=') igual();
+    else if (k === 'ac') borrar();
+    else if (k === 'neg') signo();
+    else if (k === 'pct') porcentaje();
+    else if (k === 'hist') { verHist(); return; }
+    try { if (navigator.vibrate) navigator.vibrate(6); } catch (x) {}
+    pintar();
+  });
+  // mantener presionado el número para copiarlo
+  var tm = null, pant = document.getElementById('cPant');
+  pant.addEventListener('touchstart', function () { tm = setTimeout(function () { var t = num.textContent; if (window.Android && Android.copiar) Android.copiar(t); else if (navigator.clipboard) navigator.clipboard.writeText(t); var a = expr.textContent; expr.textContent = 'Copiado: ' + t; setTimeout(function () { expr.textContent = a; }, 1200); }, 600); }, { passive: true });
+  pant.addEventListener('touchend', function () { clearTimeout(tm); });
+  // teclado físico (computador)
+  document.addEventListener('keydown', function (e) {
+    if (location.hash !== '#calc') return;
+    var m = { Enter: '=', '=': '=', Backspace: 'ac', Escape: 'ac', '.': ',', ',': ',', '%': 'pct' }, k = m[e.key] || e.key;
+    var b = document.querySelector('.calc-teclas [data-k="' + k + '"]'); if (b) { e.preventDefault(); b.click(); }
+  });
+  window.__calc = { tecla: function (k) { var b = document.querySelector('.calc-teclas [data-k="' + k + '"]'); if (b) b.click(); }, ver: function () { return { num: num.textContent, expr: expr.textContent }; } };
+  pintar();
+});
+</script>
 <section id="inicio">
   <img class="logo-grande" src="logo_vertical.svg" alt="DIVAL Distribuidora">
   <button class="lic" id="licChip" hidden></button>
@@ -472,9 +622,10 @@ document.addEventListener('DOMContentLoaded', function () {
     <a class="opcion" href="#clientes"><span class="ic" data-ico="pin"></span><span class="tx"><b>Clientes y rutas</b><small>Direcciones, Waze y entregas</small></span><span class="fl" data-ico="next"></span></a>
     <a class="opcion" href="#western"><span class="ic" data-ico="box"></span><span class="tx"><b>Suma cajas Western Food</b><small>Pesos por voz: cajas y kg</small></span><span class="fl" data-ico="next"></span></a>
     <a class="opcion" href="#desh"><span class="ic" data-ico="doc"></span><span class="tx"><b>Suma Desh facturas</b><small>Por cliente, para facturar</small></span><span class="fl" data-ico="next"></span></a>
+    <a class="opcion" href="#calc"><span class="ic" data-ico="calc"></span><span class="tx"><b>Calculadora</b><small>Revisar cálculos en terreno</small></span><span class="fl" data-ico="next"></span></a>
     <a class="opcion" href="#cuenta"><span class="ic" data-ico="bank"></span><span class="tx"><b>Cuenta bancaria &amp; contacto</b><small>Depósitos y WhatsApp</small></span><span class="fl" data-ico="next"></span></a>
   </div>
-  <div class="version"><span id="verApp">Versión 6.1</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
+  <div class="version"><span id="verApp">Versión 6.2</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
   <div class="autor">Aplicación creada por Byron Boyd</div>
 </section>
 
@@ -568,6 +719,23 @@ document.addEventListener('DOMContentLoaded', function () {
   </div>
   <div id="kLista"></div>
 </main>
+<main id="tab-calc" class="oculta">
+  <div class="calc">
+    <div class="calc-hist" id="cHist" hidden></div>
+    <div class="calc-pantalla" id="cPant" title="Mantener presionado para copiar">
+      <div class="calc-expr" id="cExpr"></div>
+      <div class="calc-num" id="cNum">0</div>
+    </div>
+    <div class="calc-teclas" id="cTeclas">
+      <button class="f" data-k="ac" id="cAC">AC</button><button class="f" data-k="neg">+/−</button><button class="f" data-k="pct">%</button><button class="o" data-k="/">÷</button>
+      <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button class="o" data-k="*">×</button>
+      <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button class="o" data-k="-">−</button>
+      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button class="o" data-k="+">+</button>
+      <button data-k="hist" class="h" aria-label="Historial"></button><button data-k="0">0</button><button data-k=",">,</button><button class="o" data-k="=">=</button>
+    </div>
+  </div>
+</main>
+
 <main id="tab-cuenta" class="oculta">
   <div class="tarjeta">
     <h2>Cuenta para depósitos</h2>
@@ -807,7 +975,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   window.recibirTexto = function (t) { location.hash = 'suma'; entrada.value = t; sumar(); };
 
-  var TITULOS = { clientes: 'Clientes y rutas', western: 'Suma cajas Western Food', suma: 'Suma pedidos', terreno: 'Valores en terreno', conteo: 'Conteo de clientes', desh: 'Suma Desh facturas', cuenta: 'Cuenta bancaria & contacto' };
+  var TITULOS = { clientes: 'Clientes y rutas', western: 'Suma cajas Western Food', suma: 'Suma pedidos', terreno: 'Valores en terreno', conteo: 'Conteo de clientes', desh: 'Suma Desh facturas', cuenta: 'Cuenta bancaria & contacto', calc: 'Calculadora' };
   function ruta() {
     var t = location.hash.replace('#', '');
     var en = !!TITULOS[t];
@@ -1578,51 +1746,65 @@ document.addEventListener('DOMContentLoaded', function () {
       return ubicar(b, guardarBaseGeo).then(function (x) { return { inicio: inicio, fin: x }; }, function () {
         aviso('No se encontró en el mapa la dirección de la empresa (' + b.direccion + '). Corrígela en Más opciones.', 4500); return { inicio: inicio, fin: null }; });
     }).then(function (q) {
+      // Zona de cada cliente (Coquimbo = mañana, La Serena = tarde); si no se sabe, se pregunta al mapa una sola vez
+      var sinZona = listos.filter(function (c) { return !zonaDe(c); }), z = 0, cz = Promise.resolve();
+      sinZona.forEach(function (c) { cz = cz.then(function () { caja.texto('Revisando la comuna de cada cliente… ' + (++z) + ' de ' + sinZona.length); return buscarComuna(c); }); });
+      return cz.then(function () { return q; });
+    }).then(function (q) {
       var inicio = q.inicio, fin = q.fin;
       caja.texto('Calculando el orden más rápido…');
-      // Clientes con prioridad van primero, en el orden elegido; el resto se ordena desde el último prioritario hasta la empresa
-      var prioL = prios.map(function (id) { return listos.filter(function (c) { return c.id === id; })[0]; }).filter(Boolean);
-      var amL = fijoManual ? [] : ams.map(function (id) { return listos.filter(function (c) { return c.id === id; })[0]; }).filter(Boolean);
-      var restL = listos.filter(function (c) { return prioL.indexOf(c) < 0 && amL.indexOf(c) < 0; });
-      var res = { orden: [], km: 0, min: 0, calles: true, trafico: true, tramos: {}, linea: [], inicio: inicio, fin: fin };
+      var trasMediodia = Date.now() > mediodia();
+      function de(lista) { return lista.map(function (id) { return listos.filter(function (c) { return c.id === id; })[0]; }).filter(Boolean); }
+      var res = { orden: [], km: 0, min: 0, calles: true, trafico: true, tramos: {}, linea: [], inicio: inicio, fin: fin, pausaTras: null, zonas: {} };
       function sumar(r) {
-        r.orden.forEach(function (p, i) { var k = p === fin ? '__fin' : p.id; if (i > 0 && r.legs[i - 1] && k) res.tramos[k] = r.legs[i - 1]; });
+        r.orden.forEach(function (p, i) { var k = p === fin ? '__fin' : p.__pausa ? '__pausa' : p.id; if (i > 0 && r.legs[i - 1] && k) res.tramos[k] = r.legs[i - 1]; });
         res.linea = res.linea.concat(r.linea); res.km += r.km; res.min += r.min; if (!r.calles) res.calles = false; if (!r.trafico) res.trafico = false;
       }
-      var cadenaR = Promise.resolve(), desde = inicio;
-      if (prioL.length) {
-        var A = (inicio ? [inicio] : []).concat(prioL);
-        if (A.length > 1) cadenaR = tramo(A, true, null).then(sumar);
-        res.orden = prioL.slice(); desde = prioL[prioL.length - 1];
+      // Arma un tramo: ⚡ prioridad (en el orden elegido) → AM (si aún es antes del mediodía) → resto, desde "desde" hasta "llegada"
+      function armar(grupo, desde, llegada) {
+        var prioL = de(prios).filter(function (c) { return grupo.indexOf(c) >= 0; });
+        var amL = fijoManual || trasMediodia ? [] : de(ams).filter(function (c) { return grupo.indexOf(c) >= 0 && prioL.indexOf(c) < 0; });
+        var restL = grupo.filter(function (c) { return prioL.indexOf(c) < 0 && amL.indexOf(c) < 0; });
+        if (fijoManual) { prioL = []; restL = grupo; }
+        var orden = [], cad = Promise.resolve();
+        if (prioL.length) {
+          var A = (desde ? [desde] : []).concat(prioL);
+          if (A.length > 1) cad = tramo(A, true, null).then(sumar);
+          orden = prioL.slice(); desde = prioL[prioL.length - 1];
+        }
+        if (amL.length) cad = cad.then(function () {
+          var M = (desde ? [desde] : []).concat(amL);
+          if (M.length < 2) { orden = orden.concat(amL); desde = amL[amL.length - 1]; return; }
+          return tramo(M, false, null).then(function (r) { sumar(r); var o = r.orden.filter(function (p) { return p !== desde; }); orden = orden.concat(o); desde = o[o.length - 1]; });
+        });
+        return cad.then(function () {
+          var B = (desde ? [desde] : []).concat(restL, llegada ? [llegada] : []);
+          if (B.length < 2) return orden.concat(restL);
+          return tramo(B, fijoManual, llegada).then(function (r) { sumar(r); return orden.concat(r.orden.filter(function (p) { return p !== desde && p !== llegada; })); });
+        });
       }
-      // Clientes AM (antes del mediodía): van después de los ⚡ y antes del resto, en su orden más rápido
-      if (amL.length) cadenaR = cadenaR.then(function () {
-        var M = (desde ? [desde] : []).concat(amL);
-        if (M.length < 2) { res.orden = res.orden.concat(amL); desde = amL[amL.length - 1]; return; }
-        return tramo(M, false, null).then(function (r) {
-          sumar(r); var o = r.orden.filter(function (p) { return p !== desde; });
-          res.orden = res.orden.concat(o); desde = o[o.length - 1];
+      var coq = listos.filter(function (c) { return zonaDe(c) !== 'serena'; }), ser = listos.filter(function (c) { return zonaDe(c) === 'serena'; });
+      listos.forEach(function (c) { res.zonas[c.id] = zonaDe(c) === 'serena' ? 'serena' : 'coquimbo'; });
+      // Como trabaja DIVAL: primero todo Coquimbo, vuelta a la empresa a almorzar y cargar, luego La Serena y regreso a la empresa
+      if (!fijoManual && coq.length && ser.length && fin) {
+        var pausa = { lat: fin.lat, lon: fin.lon, __pausa: true };
+        return armar(coq, inicio, pausa).then(function (o1) {
+          res.orden = o1; res.pausaTras = o1.length ? o1[o1.length - 1].id : null;
+          return armar(ser, pausa, fin).then(function (o2) { res.orden = res.orden.concat(o2); return res; });
         });
-      });
-      return cadenaR.then(function () {
-        var B = (desde ? [desde] : []).concat(restL, fin ? [fin] : []);
-        if (B.length < 2) return res;
-        return tramo(B, fijoManual, fin).then(function (r) {
-          sumar(r);
-          res.orden = res.orden.concat(r.orden.filter(function (p) { return p !== desde && p !== fin; }));
-          return res;
-        });
-      });
+      }
+      return armar(listos, inicio, fin).then(function (o) { res.orden = o; return res; });
     }).then(function (res) {
       caja.cerrar(); avance = null;
       var nueva = rutaDia();
       nueva.ids = hechos.concat(res.orden.map(function (c) { return c.id; }), fallas.map(function (c) { return c.id; }));
       if (!res.orden.length && listos.length) nueva.ids = hechos.concat(listos.map(function (c) { return c.id; }), fallas.map(function (c) { return c.id; }));
       nueva.optimizada = true; nueva.km = res.km; nueva.min = res.min; nueva.calles = !!res.calles; nueva.sinUbicar = fallas.map(function (c) { return c.id; });
-      nueva.tramos = res.tramos || {}; nueva.linea = res.linea || []; nueva.inicio = res.inicio || null; nueva.fin = res.fin ? { lat: res.fin.lat, lon: res.fin.lon } : null; nueva.hora = Date.now(); nueva.manual = fijoManual; nueva.trafico = !!res.trafico && !!(res.linea && res.linea.length);
+      nueva.tramos = res.tramos || {}; nueva.linea = res.linea || []; nueva.inicio = res.inicio || null; nueva.fin = res.fin ? { lat: res.fin.lat, lon: res.fin.lon } : null; nueva.hora = Date.now(); nueva.manual = fijoManual; nueva.pausaTras = res.pausaTras || null; nueva.zonas = res.zonas || {}; nueva.trafico = !!res.trafico && !!(res.linea && res.linea.length);
       guardarRuta(nueva); vista = 'ruta'; pintar();
       if (fallas.length) aviso('No se encontró en el mapa: ' + fallas.map(function (c) { return c.nombre; }).join(', ') + '. Quedaron al final; revisa su dirección.', 5000);
       else if (fijoManual) aviso('Tiempos recalculados con su orden', 2200);
+      else if (res.pausaTras) aviso('Ruta ordenada: primero Coquimbo, almuerzo y carga en la empresa, después La Serena', 3500);
       else aviso('Ruta ordenada: ' + res.orden.length + ' clientes' + (prios.length ? ' · prioridad primero' : '') + (res.fin ? ' · termina en la empresa' : ''), 2500);
     }).catch(function (err) { caja.cerrar(); avance = null; aviso('No se pudo ordenar la ruta: ' + (err && err.message ? err.message : err) + ' Revisa tu conexión.', 4500); });
   }
@@ -1635,6 +1817,24 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // ---------- Pantalla ----------
   function hhmm(t) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function almuerzoMin() { var m = g('almuerzo_min', 60); return isNaN(+m) ? 60 : +m; }
+  function zonaDe(c) {
+    if (!c) return null;
+    if (c.zona === 'coquimbo' || c.zona === 'serena') return c.zona;
+    var co = norm(c.comuna || '');
+    if (co) return co.indexOf('serena') >= 0 ? 'serena' : 'coquimbo';
+    var d = norm(c.direccion || '');
+    if (/la serena|\bserena\b/.test(d)) return 'serena';
+    if (/coquimbo/.test(d)) return 'coquimbo';
+    return null;
+  }
+  function buscarComuna(c) {   // pregunta al mapa en qué comuna está el cliente (una sola vez; queda guardado)
+    if (!c.lat || !ttClave()) return Promise.resolve();
+    return json('https://api.tomtom.com/search/2/reverseGeocode/' + c.lat.toFixed(6) + ',' + c.lon.toFixed(6) + '.json?key=' + ttClave() + '&language=es-419').then(function (o) {
+      var a = o.addresses && o.addresses[0] && o.addresses[0].address; if (!a || !a.municipality) return;
+      c.comuna = a.municipality; var t = db(), x = t.filter(function (y) { return y.id === c.id; })[0]; if (x) { x.comuna = a.municipality; guardarDb(t); }
+    }, function () {});
+  }
   function mediodia() { var d = new Date(); d.setHours(12, 0, 0, 0); return d.getTime(); }
   function tarjeta(c, e, r, num, siguiente, enRutaDia, sinUbicar, eta, prio, am) {
     var st = e[c.id], enRuta = r && r.id === c.id && !st;
@@ -1669,18 +1869,27 @@ document.addEventListener('DOMContentLoaded', function () {
         '<div class="mini">' + pendientes.length + ' por entregar · ' + (sel.length - pendientes.length) + ' listos · toca ⚡ para entregar un cliente primero</div></div>';
       var sigId = pendientes[0];
       // Hora estimada de llegada: desde ahora, sumando manejo de cada tramo + 5 min de entrega por parada
-      var etas = {}, tr = rd.tramos || {}, t = Date.now(), primero = true;
+      var etas = {}, tr = rd.tramos || {}, t = Date.now(), primero = true, pausa = null;
       if (rd.optimizada) pendientes.forEach(function (id) {
         var x = tr[id]; if (!x) { primero = false; return; }
         t += (primero && !rd.inicio ? 0 : x.min * 60000); primero = false;
         etas[id] = { hora: hhmm(t), km: x.km, t: t }; t += 5 * 60000;
+        if (id === rd.pausaTras && tr.__pausa) { t += tr.__pausa.min * 60000; pausa = { llega: t, km: tr.__pausa.km }; t += almuerzoMin() * 60000; pausa.sale = t; }
       });
       var etaFin = rd.optimizada && pendientes.length && tr.__fin ? { hora: hhmm(t + tr.__fin.min * 60000), km: tr.__fin.km } : null;
       var conPunto = sel.map(porId).filter(function (c) { return c && c.lat; });
       if (window.L && conPunto.length) h += '<div class="tarjeta k-mapa-caja"><div id="kMapa"></div></div>';
       var pr = (rd.prioridad || []).filter(function (id) { return sel.indexOf(id) >= 0 && !e[id]; });
       var amSet = rd.am || [];
-      h += sel.map(function (id, i) { return tarjeta(porId(id), e, r, i + 1, id === sigId, true, (rd.sinUbicar || []).indexOf(id) >= 0, etas[id], pr.indexOf(id) + 1, amSet.indexOf(id) >= 0); }).join('');
+      var zs = rd.zonas || {}, conZonas = rd.optimizada && rd.pausaTras && pendientes.indexOf(rd.pausaTras) >= 0, zAnt = null;
+      h += sel.map(function (id, i) {
+        var cab = '';
+        if (conZonas && !e[id] && zs[id] && zs[id] !== zAnt) { zAnt = zs[id]; cab = '<div class="k-zona">' + (zs[id] === 'serena' ? '🌆 Tarde · La Serena' : '🌅 Mañana · Coquimbo') + '</div>'; }
+        var t = cab + tarjeta(porId(id), e, r, i + 1, id === sigId, true, (rd.sinUbicar || []).indexOf(id) >= 0, etas[id], pr.indexOf(id) + 1, amSet.indexOf(id) >= 0);
+        if (conZonas && id === rd.pausaTras) t += '<div class="cli fin k-pausa"><button class="cli-ir" data-irbase="1"><span class="ic">🍽️</span><span style="min-width:0"><b>Empresa · almuerzo y carga de La Serena</b><small>' + esc(base().direccion) + '</small>' +
+          (pausa ? '<div class="cli-eta">🕒 Llegada ≈ ' + hhmm(pausa.llega) + ' · ' + pausa.km.toFixed(1).replace('.', ',') + ' km · salida ≈ ' + hhmm(pausa.sale) + '</div>' : '') + '</span></button><button class="cli-ed" data-almuerzo="1" aria-label="Tiempo de almuerzo">' + ICO.edit + '</button></div>';
+        return t;
+      }).join('');
       var bf = base();
       h += '<div class="cli fin"><button class="cli-ir" data-irbase="1"><span class="ic">🏁</span><span style="min-width:0"><b>Fin de ruta: ' + esc(bf.nombre) + '</b><small>' + esc(bf.direccion) + '</small>' +
         (pendientes.length ? '' : '<div class="cli-est" style="color:#ffb300">➡️ Volver a la empresa</div>') +
@@ -1965,7 +2174,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var n = f.querySelector('#knN').value.trim() || it.nombre;
       var d = (dirTexto || '').trim(); if (!d) { inpD.focus(); aviso('Busque y elija la dirección del cliente'); return; }
       var t = db(), c = { id: nuevoId(), nombre: n, direccion: d, nota: '' };
-      if (dirElegida) { c.lat = dirElegida.lat; c.lon = dirElegida.lon; c.geo = d; }
+      if (dirElegida) { c.lat = dirElegida.lat; c.lon = dirElegida.lon; c.geo = d; if (dirElegida.comuna) c.comuna = dirElegida.comuna; }
       t.push(c); guardarDb(t); it.c = c; f.remove(); resolverFaltantes(items, listo);
     };
     var es = f.querySelector('#knEs'); if (es) es.onclick = function () {
@@ -2015,7 +2224,7 @@ document.addEventListener('DOMContentLoaded', function () {
           var tit = r.poi && r.poi.name ? r.poi.name : (calle || a.freeformAddress || q);
           var sub = [r.poi && r.poi.name && calle ? calle : '', a.municipalitySubdivision, a.municipality, a.countrySecondarySubdivision !== a.municipality ? a.countrySecondarySubdivision : '', 'Chile'].filter(function (x, i, arr) { return x && arr.indexOf(x) === i; }).join(', ');
           var pos = r.entryPoints && r.entryPoints[0] && r.entryPoints[0].position || r.position;   // la entrada del local, mejor para llegar
-          return { tit: tit, sub: sub, dir: (calle || a.freeformAddress || tit) + (a.municipality ? ', ' + a.municipality : ''), lat: pos.lat, lon: pos.lon, poi: r.poi && r.poi.name };
+          return { tit: tit, sub: sub, dir: (calle || a.freeformAddress || tit) + (a.municipality ? ', ' + a.municipality : ''), lat: pos.lat, lon: pos.lon, poi: r.poi && r.poi.name, comuna: a.municipality || '' };
         });
       }) : Promise.reject();
     return tt.catch(function () {   // respaldo: Photon (OpenStreetMap)
@@ -2023,7 +2232,7 @@ document.addEventListener('DOMContentLoaded', function () {
         return (o.features || []).filter(function (f) { return f.properties && f.properties.countrycode === 'CL'; }).map(function (f) {
           var p = f.properties, calle = p.street ? p.street + (p.housenumber ? ' ' + p.housenumber : '') : (p.name || q);
           return { tit: p.name && p.street ? p.name : calle, sub: [p.name && p.street ? calle : '', p.district, p.city || p.county, 'Chile'].filter(Boolean).join(', '),
-            dir: calle + (p.city ? ', ' + p.city : ''), lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], poi: p.name && p.street ? p.name : '' };
+            dir: calle + (p.city ? ', ' + p.city : ''), lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], poi: p.name && p.street ? p.name : '', comuna: p.city || '' };
         });
       });
     }).then(function (r) {
@@ -2102,7 +2311,7 @@ document.addEventListener('DOMContentLoaded', function () {
     f.querySelector('#kaG').onclick = function () {
       var n = f.querySelector('#kaN').value.trim(), d = f.querySelector('#kaD').value.trim() || r.dir;
       if (!n) { f.querySelector('#kaN').focus(); aviso('Escriba el nombre del cliente'); return; }
-      var t = db(), c = { id: nuevoId(), nombre: n, direccion: d, nota: f.querySelector('#kaO').value.trim(), lat: r.lat, lon: r.lon, geo: d };
+      var t = db(), c = { id: nuevoId(), nombre: n, direccion: d, nota: f.querySelector('#kaO').value.trim(), lat: r.lat, lon: r.lon, geo: d }; if (r.comuna) c.comuna = r.comuna;
       t.push(c); guardarDb(t);
       if (f.querySelector('#kaR').checked) { var rd = rutaDia(); if (rd.ids.indexOf(c.id) < 0) { rd.ids.push(c.id); rd.optimizada = false; guardarRuta(rd); } }
       f.remove(); dirIn.value = ''; dirX.hidden = true; cerrarDir(); pintar();
@@ -2143,6 +2352,7 @@ document.addEventListener('DOMContentLoaded', function () {
       '<label>Nombre del cliente</label><input id="kfN" value="' + esc(c.nombre) + '" placeholder="Ej. Crunchy Florida">' +
       '<label>Dirección del local</label><input id="kfD" value="' + esc(c.direccion) + '" placeholder="Ej. Av. Costanera 1234, Coquimbo">' +
       '<label>Nota (opcional)</label><input id="kfO" value="' + esc(c.nota) + '" placeholder="Ej. entregar por atrás, horario">' +
+      '<label>Zona de reparto</label><select id="kfZ"><option value="">Automática' + (c.id && zonaDe(Object.assign({}, c, { zona: '' })) ? ' (' + (zonaDe(Object.assign({}, c, { zona: '' })) === 'serena' ? 'La Serena' : 'Coquimbo') + ')' : '') + '</option><option value="coquimbo"' + (c.zona === 'coquimbo' ? ' selected' : '') + '>Coquimbo · mañana</option><option value="serena"' + (c.zona === 'serena' ? ' selected' : '') + '>La Serena · tarde</option></select>' +
       (c.id ? '<button class="luego" id="kfU" style="opacity:.9;color:#33ccff">📍 Estoy en el local: guardar mi ubicación como la del cliente</button>' +
               (c.lat ? '<div class="mini" style="text-align:center">Ubicado en el mapa ✓</div>' : '') : '') +
       '<div class="botones"><button class="prim" id="kfG">Guardar</button>' + (c.id ? '<button class="peligro" id="kfB">Eliminar</button>' : '') + '</div>' +
@@ -2157,8 +2367,9 @@ document.addEventListener('DOMContentLoaded', function () {
       var n = f.querySelector('#kfN').value.trim(), d = f.querySelector('#kfD').value.trim(), o = f.querySelector('#kfO').value.trim();
       if (!n) { f.querySelector('#kfN').focus(); return; }
       var t = db();
-      if (c.id) t.forEach(function (x) { if (x.id === c.id) { x.nombre = n; x.direccion = d; x.nota = o; } });
-      else t.push({ id: nuevoId(), nombre: n, direccion: d, nota: o });
+      var zz = f.querySelector('#kfZ').value;
+      if (c.id) t.forEach(function (x) { if (x.id === c.id) { if (x.direccion !== d) delete x.comuna; x.nombre = n; x.direccion = d; x.nota = o; if (zz) x.zona = zz; else delete x.zona; } });
+      else { var nc = { id: nuevoId(), nombre: n, direccion: d, nota: o }; if (zz) nc.zona = zz; t.push(nc); }
       guardarDb(t); cerrar(); pintar(); aviso(c.id ? 'Cliente actualizado' : 'Cliente agregado');
     };
     if (c.id) {
@@ -2224,6 +2435,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var t = ev.target.closest('[data-v]'); if (t) { vista = t.dataset.v; pintar(); return; }
     if (ev.target.closest('[data-irbase]')) { irBase(); return; }
     if (ev.target.closest('[data-edbase]')) { editarBase(); return; }
+    if (ev.target.closest('[data-almuerzo]')) { var m = prompt('¿Cuántos minutos se demora en la empresa (almuerzo y carga de La Serena)?', almuerzoMin()); if (m !== null && +m >= 0) { sv('almuerzo_min', Math.round(+m)); pintar(); } return; }
     var b = ev.target.closest('[data-ir],[data-ed],[data-sel],[data-sube],[data-baja],[data-prio]'); if (!b) return;
     if (b.dataset.prio) priorizar(b.dataset.prio); else if (b.dataset.ir) irA(b.dataset.ir); else if (b.dataset.sel) alternar(b.dataset.sel);
     else if (b.dataset.sube) mover(b.dataset.sube, -1); else if (b.dataset.baja) mover(b.dataset.baja, 1); else editar(b.dataset.ed);
