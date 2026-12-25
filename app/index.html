@@ -459,7 +459,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <a class="opcion" href="#desh"><span class="ic" data-ico="doc"></span><span class="tx"><b>Suma Desh facturas</b><small>Por cliente, para facturar</small></span><span class="fl" data-ico="next"></span></a>
     <a class="opcion" href="#cuenta"><span class="ic" data-ico="bank"></span><span class="tx"><b>Cuenta bancaria &amp; contacto</b><small>Depósitos y WhatsApp</small></span><span class="fl" data-ico="next"></span></a>
   </div>
-  <div class="version"><span id="verApp">Versión 5.3</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
+  <div class="version"><span id="verApp">Versión 5.4</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
   <div class="autor">Aplicación creada por Byron Boyd</div>
 </section>
 
@@ -1545,7 +1545,11 @@ document.addEventListener('DOMContentLoaded', function () {
     // Mapa de OpenStreetMap (sin clave). Se oscurece con CSS para que combine con la app.
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap', className: 'k-osm' }).addTo(mapa);
     var pts = [];
-    if (rd.linea && rd.linea.length > 1) L.polyline(rd.linea, { color: '#e53935', weight: 5, opacity: .9 }).addTo(mapa);
+    // Recorrido: línea blanca fina con un borde oscuro muy delgado
+    if (rd.linea && rd.linea.length > 1) {
+      L.polyline(rd.linea, { color: '#000', weight: 4.5, opacity: .55, lineJoin: 'round' }).addTo(mapa);
+      L.polyline(rd.linea, { color: '#fff', weight: 2.5, opacity: .95, lineJoin: 'round' }).addTo(mapa);
+    }
     if (rd.inicio) { pts.push([rd.inicio.lat, rd.inicio.lon]); L.marker([rd.inicio.lat, rd.inicio.lon], { icon: L.divIcon({ className: '', html: '<div class="k-pin inicio">●</div>', iconSize: [26, 26], iconAnchor: [13, 13] }) }).addTo(mapa); }
     sel.forEach(function (id, i) {
       var c = porId(id); if (!c || !c.lat) return;
