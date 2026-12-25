@@ -1,11 +1,11 @@
 {
-  "versionCode": 46,
-  "versionName": "5.6",
+  "versionCode": 47,
+  "versionName": "5.7",
   "tamano": "2,4 MB",
   "apk": "https://raw.githubusercontent.com/BYRONBOYDCL/dival-actualizaciones/main/DistribuidoraDival.apk",
   "web": "https://byronboydcl.github.io/dival-actualizaciones/app/",
   "notas": [
-    "Ruta más rápida por tiempos reales de manejo (hasta 30 clientes)",
-    "Orden manual con ▲▼ recalcula km y horas de llegada"
+    "Ruta del día con tráfico en vivo (TomTom)",
+    "Si no hay tráfico disponible, ordena como antes"
   ]
 }

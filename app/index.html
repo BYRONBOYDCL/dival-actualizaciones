@@ -459,7 +459,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <a class="opcion" href="#desh"><span class="ic" data-ico="doc"></span><span class="tx"><b>Suma Desh facturas</b><small>Por cliente, para facturar</small></span><span class="fl" data-ico="next"></span></a>
     <a class="opcion" href="#cuenta"><span class="ic" data-ico="bank"></span><span class="tx"><b>Cuenta bancaria &amp; contacto</b><small>Depósitos y WhatsApp</small></span><span class="fl" data-ico="next"></span></a>
   </div>
-  <div class="version"><span id="verApp">Versión 5.6</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
+  <div class="version"><span id="verApp">Versión 5.7</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
   <div class="autor">Aplicación creada por Byron Boyd</div>
 </section>
 
@@ -1330,6 +1330,11 @@ document.addEventListener('DOMContentLoaded', function () {
     if (window.Android && Android.obtener) return new Promise(function (ok, no) { var id = 'h' + (++sec); pend[id] = { ok: ok, no: no }; Android.obtener(url, id); });
     return fetch(url, { headers: { 'Accept-Language': 'es' } }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
   }
+  function postJson(url, obj) {
+    var body = JSON.stringify(obj);
+    if (window.Android && Android.enviar) return new Promise(function (ok, no) { var id = 'p' + (++sec); pend[id] = { ok: ok, no: no }; Android.enviar(url, body, id); });
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  }
   function miUbicacion() {
     if (window.Android && Android.ubicacion) return new Promise(function (ok, no) { var id = 'u' + (++sec); pend[id] = { ok: ok, no: no }; Android.ubicacion(id); });
     return new Promise(function (ok, no) {
@@ -1385,7 +1390,58 @@ document.addEventListener('DOMContentLoaded', function () {
   // Un tramo de la ruta. fijo = respeta el orden dado; si no, OSRM elige el orden (parte del primero y, si hay empresa, termina en ella)
   // Orden por tiempos reales: pide a OSRM la tabla de minutos de manejo entre todos los puntos.
   // Hasta 12 paradas: orden exacto (prueba todas las combinaciones). De 13 a 30+: búsqueda mejorada (2-opt + mover tramos, varios intentos).
+  // ---------- Tráfico en vivo (TomTom): tiempos con el tráfico de este momento ----------
+  var TT_CLAVE = 'tDOUYc8IDat2QahKHsfoP8QSUJvayqSR';
+  function ttClave() { var k = g('tomtom_clave', null); return k === '' ? '' : (k || TT_CLAVE); }
+  var avance = null, ttAvisado = false;   // avance: muestra el progreso en la ventana de "Calculando…"
+  function ttRuta(pts) {   // recorrido en el orden dado, con tráfico en vivo
+    var c = pts.map(function (p) { return p.lat.toFixed(6) + ',' + p.lon.toFixed(6); }).join(':');
+    var url = 'https://api.tomtom.com/routing/1/calculateRoute/' + c + '/json?traffic=true&departAt=now&routeType=fastest&travelMode=car&key=' + ttClave();
+    return json(url).then(function (o) {
+      var r = o && o.routes && o.routes[0]; if (!r || !r.legs) throw new Error('sin ruta TomTom');
+      var linea = [];
+      r.legs.forEach(function (l) { (l.points || []).forEach(function (x) { linea.push([+x.latitude.toFixed(5), +x.longitude.toFixed(5)]); }); });
+      var paso = Math.max(1, Math.ceil(linea.length / 500));
+      linea = linea.filter(function (x, i) { return i % paso === 0 || i === linea.length - 1; });
+      return { orden: pts.slice(), legs: r.legs.map(function (l) { return { km: l.summary.lengthInMeters / 1000, min: l.summary.travelTimeInSeconds / 60 }; }),
+        km: r.summary.lengthInMeters / 1000, min: r.summary.travelTimeInSeconds / 60, linea: linea, calles: true, trafico: true };
+    });
+  }
+  function ttMatriz(pts, fin) {   // tiempos entre todos los puntos con tráfico en vivo, en bloques de máx. 14×14 (límite de TomTom: 200 celdas)
+    var n = pts.length, D = pts.map(function () { return pts.map(function () { return null; }); });
+    var O = [], De = [];
+    for (var i = 0; i < n; i++) { D[i][i] = 0; if (!(fin && i === n - 1)) O.push(i); if (i > 0) De.push(i); }
+    function trozos(a) { var k = Math.ceil(a.length / 14), t = Math.ceil(a.length / k), r = []; for (var x = 0; x < a.length; x += t) r.push(a.slice(x, x + t)); return r; }
+    var bloques = []; trozos(O).forEach(function (o) { trozos(De).forEach(function (d) { bloques.push([o, d]); }); });
+    var malos = 0, total = 0, cad = Promise.resolve();
+    bloques.forEach(function (b, bi) {
+      cad = cad.then(function () {
+        if (avance) avance('Consultando el tráfico en vivo… ' + (bi + 1) + ' de ' + bloques.length);
+        var pt = function (j) { return { point: { latitude: +pts[j].lat.toFixed(6), longitude: +pts[j].lon.toFixed(6) } }; };
+        return postJson('https://api.tomtom.com/routing/matrix/2?key=' + ttClave(), {
+          origins: b[0].map(pt), destinations: b[1].map(pt), options: { departAt: 'now', traffic: 'live', travelMode: 'car', routeType: 'fastest' }
+        }).then(function (o) {
+          if (!o || !o.data) throw new Error('sin matriz TomTom');
+          o.data.forEach(function (c) {
+            total++; var a = b[0][c.originIndex], z = b[1][c.destinationIndex];
+            if (c.routeSummary && a !== z) D[a][z] = c.routeSummary.travelTimeInSeconds; else if (a !== z) malos++;
+          });
+        });
+      });
+    });
+    return cad.then(function () { if (!total || malos > total * 0.3) throw new Error('matriz incompleta'); return D; });
+  }
   function tramo(pts, fijo, fin) {
+    if (!ttClave() || pts.length > 140) return tramoSinTrafico(pts, fijo, fin);
+    var medios = pts.length - 1 - (fin ? 1 : 0);
+    var p = (fijo || medios < 2) ? ttRuta(pts)
+      : ttMatriz(pts, fin).then(function (D) { return ttRuta(resolverOrden(D, pts.length, !!fin).map(function (i) { return pts[i]; })); });
+    return p.catch(function () {
+      if (!ttAvisado) { ttAvisado = true; aviso('Tráfico en vivo no disponible ahora (sin respuesta de TomTom o se acabaron las consultas gratis del día). Se usó el cálculo normal.', 4500); }
+      return tramoSinTrafico(pts, fijo, fin);
+    });
+  }
+  function tramoSinTrafico(pts, fijo, fin) {
     var medios = pts.length - 1 - (fin ? 1 : 0);
     if (fijo || medios < 2 || pts.length > 90) return tramoOSRM(pts, fijo, fin);
     return ordenMatriz(pts, fin).then(function (orden) { return tramoOSRM(orden, true, fin); }, function () { return tramoOSRM(pts, false, fin); });
@@ -1479,7 +1535,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var ids = r.ids.filter(function (id) { return !e[id]; });               // solo los que faltan por entregar
     var hechos = r.ids.filter(function (id) { return e[id]; });
     var prios = (r.prioridad || []).filter(function (id) { return ids.indexOf(id) >= 0; });
-    var caja = progreso('Preparando la ruta…');
+    var caja = progreso('Preparando la ruta…'); avance = caja.texto; ttAvisado = false;
     var cls = ids.map(porId).filter(Boolean), fallas = [], listos = [], k = 0;
     var cadena = Promise.resolve();
     cls.forEach(function (c) {
@@ -1504,10 +1560,10 @@ document.addEventListener('DOMContentLoaded', function () {
       // Clientes con prioridad van primero, en el orden elegido; el resto se ordena desde el último prioritario hasta la empresa
       var prioL = prios.map(function (id) { return listos.filter(function (c) { return c.id === id; })[0]; }).filter(Boolean);
       var restL = listos.filter(function (c) { return prioL.indexOf(c) < 0; });
-      var res = { orden: [], km: 0, min: 0, calles: true, tramos: {}, linea: [], inicio: inicio, fin: fin };
+      var res = { orden: [], km: 0, min: 0, calles: true, trafico: true, tramos: {}, linea: [], inicio: inicio, fin: fin };
       function sumar(r) {
         r.orden.forEach(function (p, i) { var k = p === fin ? '__fin' : p.id; if (i > 0 && r.legs[i - 1] && k) res.tramos[k] = r.legs[i - 1]; });
-        res.linea = res.linea.concat(r.linea); res.km += r.km; res.min += r.min; if (!r.calles) res.calles = false;
+        res.linea = res.linea.concat(r.linea); res.km += r.km; res.min += r.min; if (!r.calles) res.calles = false; if (!r.trafico) res.trafico = false;
       }
       var cadenaR = Promise.resolve(), desde = inicio;
       if (prioL.length) {
@@ -1525,17 +1581,17 @@ document.addEventListener('DOMContentLoaded', function () {
         });
       });
     }).then(function (res) {
-      caja.cerrar();
+      caja.cerrar(); avance = null;
       var nueva = rutaDia();
       nueva.ids = hechos.concat(res.orden.map(function (c) { return c.id; }), fallas.map(function (c) { return c.id; }));
       if (!res.orden.length && listos.length) nueva.ids = hechos.concat(listos.map(function (c) { return c.id; }), fallas.map(function (c) { return c.id; }));
       nueva.optimizada = true; nueva.km = res.km; nueva.min = res.min; nueva.calles = !!res.calles; nueva.sinUbicar = fallas.map(function (c) { return c.id; });
-      nueva.tramos = res.tramos || {}; nueva.linea = res.linea || []; nueva.inicio = res.inicio || null; nueva.fin = res.fin ? { lat: res.fin.lat, lon: res.fin.lon } : null; nueva.hora = Date.now(); nueva.manual = fijoManual;
+      nueva.tramos = res.tramos || {}; nueva.linea = res.linea || []; nueva.inicio = res.inicio || null; nueva.fin = res.fin ? { lat: res.fin.lat, lon: res.fin.lon } : null; nueva.hora = Date.now(); nueva.manual = fijoManual; nueva.trafico = !!res.trafico && !!(res.linea && res.linea.length);
       guardarRuta(nueva); vista = 'ruta'; pintar();
       if (fallas.length) aviso('No se encontró en el mapa: ' + fallas.map(function (c) { return c.nombre; }).join(', ') + '. Quedaron al final; revisa su dirección.', 5000);
       else if (fijoManual) aviso('Tiempos recalculados con su orden', 2200);
       else aviso('Ruta ordenada: ' + res.orden.length + ' clientes' + (prios.length ? ' · prioridad primero' : '') + (res.fin ? ' · termina en la empresa' : ''), 2500);
-    }).catch(function (err) { caja.cerrar(); aviso('No se pudo ordenar la ruta: ' + (err && err.message ? err.message : err) + ' Revisa tu conexión.', 4500); });
+    }).catch(function (err) { caja.cerrar(); avance = null; aviso('No se pudo ordenar la ruta: ' + (err && err.message ? err.message : err) + ' Revisa tu conexión.', 4500); });
   }
   function progreso(t) {
     var f = document.createElement('div'); f.className = 'k-fondo'; f.style.alignItems = 'center';
@@ -1570,7 +1626,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (!sel.length) { lista.innerHTML = h + '<div class="tarjeta cli-vacio">No hay clientes en la ruta de hoy.<br>En <b>Todos los clientes</b> toca el <b>+</b> a la derecha de cada cliente para agregarlo.</div>'; return; }
       var pendientes = sel.filter(function (id) { return !e[id]; });
       h += '<div class="tarjeta k-ruta-info">' +
-        (rd.optimizada ? '<b>' + (rd.manual ? '✋ Orden manual' : '✅ Ruta ordenada') + '</b><span>' + (rd.km ? (rd.calles ? '' : '≈ ') + rd.km.toFixed(1).replace('.', ',') + ' km · ' + (rd.calles ? '' : '≈ ') + Math.round(rd.min) + ' min de manejo' : '') + (rd.calles ? ' · por calles' : ' · estimado en línea recta') + '</span>'
+        (rd.optimizada ? '<b>' + (rd.manual ? '✋ Orden manual' : '✅ Ruta ordenada') + '</b><span>' + (rd.km ? (rd.calles ? '' : '≈ ') + rd.km.toFixed(1).replace('.', ',') + ' km · ' + (rd.calles ? '' : '≈ ') + Math.round(rd.min) + ' min de manejo' : '') + (rd.trafico ? ' · 🚦 con tráfico en vivo' : rd.calles ? ' · por calles, sin tráfico' : ' · estimado en línea recta') + '</span>'
                        : '<b>Ruta sin ordenar</b><span>Toca "Ordenar mejor ruta" para que la app calcule el orden más rápido desde donde estás. También puedes moverlos con ▲▼.</span>') +
         '<div class="botones"><button class="prim" id="kOpt">' + ICO.nav + 'Ordenar mejor ruta</button><button id="kLimpiarRuta" class="peligro">' + ICO.trash + 'Vaciar ruta</button></div>' +
         '<div class="mini">' + pendientes.length + ' por entregar · ' + (sel.length - pendientes.length) + ' listos · toca ⚡ para entregar un cliente primero</div></div>';
@@ -1802,12 +1858,14 @@ document.addEventListener('DOMContentLoaded', function () {
       '<p class="ayuda">Si un nombre ya existe, se actualiza su dirección. También sirve para restaurar un respaldo.</p>' +
       '<div class="botones"><button class="prim" id="kfA">Agregar a la lista</button></div>' +
       '<div class="botones"><button id="kfC">' + ICO.copy + 'Copiar respaldo</button><button id="kfS">' + ICO.share + 'Compartir respaldo</button></div>' +
+      '<button class="luego" id="kfT" style="color:#66bb6a">🚦 Tráfico en vivo (TomTom): ' + (ttClave() ? 'activado · tocar para desactivar' : 'desactivado · tocar para activar') + '</button>' +
       '<button class="luego" id="kfE" style="color:#ffb300">🏁 Empresa (fin de ruta): ' + esc(base().direccion) + '</button>' +
       '<button class="luego" id="kfH">Borrar las marcas de entrega de hoy</button>' +
       '<button class="luego" id="kfX">Cerrar</button></div>';
     document.body.appendChild(f);
     f.querySelector('#kfX').onclick = function () { f.remove(); };
     f.querySelector('#kfE').onclick = function () { f.remove(); editarBase(); };
+    f.querySelector('#kfT').onclick = function () { var on = !!ttClave(); sv('tomtom_clave', on ? '' : null); try { if (!on) localStorage.removeItem('tomtom_clave'); } catch (x) {} f.remove(); aviso(on ? 'Tráfico en vivo desactivado' : '🚦 Tráfico en vivo activado'); };
     f.querySelector('#kfA').onclick = function () {
       var t = db(), nuevos = 0, act = 0;
       f.querySelector('#kfV').value.split(/\r?\n/).forEach(function (l) {
