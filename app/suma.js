@@ -172,6 +172,7 @@
                'ahumado', 'ahumada', 'trozado', 'trozada', 'pelado', 'pelados', 'desvenado', 'desvenados', 'cocido', 'cocidos', 'crudo', 'crudos',
                'crema', 'laminado', 'laminada', 'porcion', 'porciones', 'porcionado', 'filete', 'filetes', 'grande', 'grandes', 'chico', 'chica',
                'mediano', 'mediana', 'kg', 'kilo', 'kilos', 'unidad', 'unidades', 'un'].concat(COLORES);
+  var DIRS = {};   // direcciones que vienen escritas en la lista de pedidos, por cliente
   function separarProductoCliente(t) {
     var pal = t.split(' '), i0 = -1;
     for (var i = 0; i < pal.length; i++) if (CLAVE.test(norm(pal[i]))) { i0 = i; break; }
@@ -181,6 +182,9 @@
     // Una cantidad pegada al final del producto ("desh 21.63 21.46 bonsai") va con el producto
     while (j < pal.length && /^\d+(?:[.,]\d+)?(?:kgs?|k)?$/i.test(pal[j])) j++;
     var cli = pal.slice(0, i0).concat(pal.slice(j)).join(' ').trim();
+    // Dirección escrita junto al cliente ("Karen. Arauco 5049", "Karen, Av. Arauco 5049"): el cliente es Karen y se guarda la dirección
+    var md = cli.match(/^(.+?)\s*[.,;]\s+(.*\d.*)$/);
+    if (md && !/\d/.test(md[1])) { cli = md[1].trim(); DIRS[clave(cli)] = md[2].trim(); }
     return { producto: pal.slice(i0, j).join(' '), cliente: cli };
   }
 
@@ -209,6 +213,7 @@
   }
 
   function sumar(entrada, opciones) {
+    DIRS = {};
     var lineas = String(entrada).split(/\r?\n/);
     var clientes = [], porCliente = {}, actual = null;
     var descontados = [], noReconocidas = [], encabezado = [], supuestos = [];
@@ -460,7 +465,8 @@
       productos: lista, sumados: sumados, recibidos: recibidos, totalmenteDescontados: totalmenteDescontados,
       estrella: modoEstrella, otraZona: otraZona,
       descontados: descontados, encabezado: encabezado, noReconocidas: noReconocidas, sinPedido: sinPedido,
-      supuestos: supuestos, conteo: conteo, auditoria: { totales: aud1, lineas: cuadra }, notas: notas, revisar: revisar
+      supuestos: supuestos, conteo: conteo, auditoria: { totales: aud1, lineas: cuadra }, notas: notas, revisar: revisar,
+      direcciones: (function () { var d = {}; recibidos.forEach(function (c) { if (DIRS[clave(c)]) d[c] = DIRS[clave(c)]; }); return d; })()
     };
   }
 

@@ -276,6 +276,9 @@
   .k-caja label { display:block; font-size:12.5px; letter-spacing:.08em; text-transform:uppercase; opacity:.7; margin:10px 0 6px; }
   .k-caja input, .k-caja textarea { width:100%; font-size:16px; padding:13px 14px; }
   .k-caja textarea { min-height:140px; }
+  .k-caja select { width:100%; font-size:16px; padding:12px; border-radius:12px; background:#111; color:#fff; border:1px solid rgba(255,255,255,.2); }
+  .k-nf { border:1px solid rgba(255,179,0,.4); border-radius:14px; padding:12px; margin:10px 0; }
+  .k-nf b { display:block; font-size:16px; } .k-nf .mini { margin:2px 0 8px; }
   .k-caja .botones { margin-top:14px; }
   .k-caja .luego { display:block; width:100%; background:none; border:0; color:#fff; opacity:.6; font:600 15px Inter,sans-serif; padding:12px; }
   .k-llegada { text-align:center; }
@@ -459,7 +462,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <a class="opcion" href="#desh"><span class="ic" data-ico="doc"></span><span class="tx"><b>Suma Desh facturas</b><small>Por cliente, para facturar</small></span><span class="fl" data-ico="next"></span></a>
     <a class="opcion" href="#cuenta"><span class="ic" data-ico="bank"></span><span class="tx"><b>Cuenta bancaria &amp; contacto</b><small>Depósitos y WhatsApp</small></span><span class="fl" data-ico="next"></span></a>
   </div>
-  <div class="version"><span id="verApp">Versión 5.7</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
+  <div class="version"><span id="verApp">Versión 5.8</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
   <div class="autor">Aplicación creada por Byron Boyd</div>
 </section>
 
@@ -1535,6 +1538,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var ids = r.ids.filter(function (id) { return !e[id]; });               // solo los que faltan por entregar
     var hechos = r.ids.filter(function (id) { return e[id]; });
     var prios = (r.prioridad || []).filter(function (id) { return ids.indexOf(id) >= 0; });
+    var ams = (r.am || []).filter(function (id) { return ids.indexOf(id) >= 0 && prios.indexOf(id) < 0; });
     var caja = progreso('Preparando la ruta…'); avance = caja.texto; ttAvisado = false;
     var cls = ids.map(porId).filter(Boolean), fallas = [], listos = [], k = 0;
     var cadena = Promise.resolve();
@@ -1559,7 +1563,8 @@ document.addEventListener('DOMContentLoaded', function () {
       caja.texto('Calculando el orden más rápido…');
       // Clientes con prioridad van primero, en el orden elegido; el resto se ordena desde el último prioritario hasta la empresa
       var prioL = prios.map(function (id) { return listos.filter(function (c) { return c.id === id; })[0]; }).filter(Boolean);
-      var restL = listos.filter(function (c) { return prioL.indexOf(c) < 0; });
+      var amL = fijoManual ? [] : ams.map(function (id) { return listos.filter(function (c) { return c.id === id; })[0]; }).filter(Boolean);
+      var restL = listos.filter(function (c) { return prioL.indexOf(c) < 0 && amL.indexOf(c) < 0; });
       var res = { orden: [], km: 0, min: 0, calles: true, trafico: true, tramos: {}, linea: [], inicio: inicio, fin: fin };
       function sumar(r) {
         r.orden.forEach(function (p, i) { var k = p === fin ? '__fin' : p.id; if (i > 0 && r.legs[i - 1] && k) res.tramos[k] = r.legs[i - 1]; });
@@ -1571,6 +1576,15 @@ document.addEventListener('DOMContentLoaded', function () {
         if (A.length > 1) cadenaR = tramo(A, true, null).then(sumar);
         res.orden = prioL.slice(); desde = prioL[prioL.length - 1];
       }
+      // Clientes AM (antes del mediodía): van después de los ⚡ y antes del resto, en su orden más rápido
+      if (amL.length) cadenaR = cadenaR.then(function () {
+        var M = (desde ? [desde] : []).concat(amL);
+        if (M.length < 2) { res.orden = res.orden.concat(amL); desde = amL[amL.length - 1]; return; }
+        return tramo(M, false, null).then(function (r) {
+          sumar(r); var o = r.orden.filter(function (p) { return p !== desde; });
+          res.orden = res.orden.concat(o); desde = o[o.length - 1];
+        });
+      });
       return cadenaR.then(function () {
         var B = (desde ? [desde] : []).concat(restL, fin ? [fin] : []);
         if (B.length < 2) return res;
@@ -1602,11 +1616,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // ---------- Pantalla ----------
   function hhmm(t) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
-  function tarjeta(c, e, r, num, siguiente, enRutaDia, sinUbicar, eta, prio) {
+  function mediodia() { var d = new Date(); d.setHours(12, 0, 0, 0); return d.getTime(); }
+  function tarjeta(c, e, r, num, siguiente, enRutaDia, sinUbicar, eta, prio, am) {
     var st = e[c.id], enRuta = r && r.id === c.id && !st;
     var est = st === 'ok' ? '<div class="cli-est" style="color:#81c784">👍 Entregado hoy</div>' : st === 'no' ? '<div class="cli-est" style="color:#ff8a80">❌ No entregado hoy</div>' :
               enRuta ? '<div class="cli-est" style="color:#ffb300">🚗 En ruta</div>' : siguiente ? '<div class="cli-est" style="color:#66bb6a">🟢 Siguiente</div>' : '';
     if (prio && !st) est += '<div class="cli-est" style="color:#ffb300">⚡ Prioridad ' + prio + '</div>';
+    if (am && !st) est += (eta && eta.t > mediodia()) ? '<div class="cli-est" style="color:#ff5252">⚠️ AM: llegaría después del mediodía</div>' : '<div class="cli-est" style="color:#ffb300">🌅 AM · antes de las 12</div>';
     if (sinUbicar) est += '<div class="cli-est" style="color:#ffb300">⚠️ Dirección no encontrada en el mapa</div>';
     if (eta && !st) est += '<div class="cli-eta">🕒 Llegada ≈ ' + eta.hora + (eta.km ? ' · ' + eta.km.toFixed(1).replace('.', ',') + ' km' : '') + '</div>';
     return '<div class="cli' + (st ? ' ' + st : '') + (prio && !st && !enRuta ? ' pri' : '') + (enRuta ? ' ruta' : '') + (siguiente && !enRuta ? ' sig' : '') + '">' +
@@ -1623,12 +1639,14 @@ document.addEventListener('DOMContentLoaded', function () {
     var sel = rd.ids.filter(porId);
     var h = '<div class="k-tabs"><button data-v="todos" class="' + (vista === 'todos' ? 'on' : '') + '">Todos los clientes</button><button data-v="ruta" class="' + (vista === 'ruta' ? 'on' : '') + '">Ruta del día (' + sel.length + ')</button></div>';
     if (vista === 'ruta') {
-      if (!sel.length) { lista.innerHTML = h + '<div class="tarjeta cli-vacio">No hay clientes en la ruta de hoy.<br>En <b>Todos los clientes</b> toca el <b>+</b> a la derecha de cada cliente para agregarlo.</div>'; return; }
+      if (!sel.length) { lista.innerHTML = h + '<div class="tarjeta cli-vacio">No hay clientes en la ruta de hoy.<br>Pegue la <b>lista de pedidos</b> del día y la app arma la ruta sola, o en <b>Todos los clientes</b> toque el <b>+</b> de cada cliente.<div class="botones" style="margin-top:12px"><button class="prim" id="kDesdePed">📋 Armar ruta desde los pedidos</button></div></div>';
+        document.getElementById('kDesdePed').onclick = desdePedidos; return; }
       var pendientes = sel.filter(function (id) { return !e[id]; });
       h += '<div class="tarjeta k-ruta-info">' +
         (rd.optimizada ? '<b>' + (rd.manual ? '✋ Orden manual' : '✅ Ruta ordenada') + '</b><span>' + (rd.km ? (rd.calles ? '' : '≈ ') + rd.km.toFixed(1).replace('.', ',') + ' km · ' + (rd.calles ? '' : '≈ ') + Math.round(rd.min) + ' min de manejo' : '') + (rd.trafico ? ' · 🚦 con tráfico en vivo' : rd.calles ? ' · por calles, sin tráfico' : ' · estimado en línea recta') + '</span>'
                        : '<b>Ruta sin ordenar</b><span>Toca "Ordenar mejor ruta" para que la app calcule el orden más rápido desde donde estás. También puedes moverlos con ▲▼.</span>') +
         '<div class="botones"><button class="prim" id="kOpt">' + ICO.nav + 'Ordenar mejor ruta</button><button id="kLimpiarRuta" class="peligro">' + ICO.trash + 'Vaciar ruta</button></div>' +
+        '<button id="kDesdePed" style="display:block;width:100%;margin:10px 0 4px;padding:12px;border-radius:14px;border:1px solid rgba(51,204,255,.45);background:rgba(51,204,255,.08);color:#33ccff;font:700 15px Inter,sans-serif">📋 Armar ruta desde la lista de pedidos</button>' +
         '<div class="mini">' + pendientes.length + ' por entregar · ' + (sel.length - pendientes.length) + ' listos · toca ⚡ para entregar un cliente primero</div></div>';
       var sigId = pendientes[0];
       // Hora estimada de llegada: desde ahora, sumando manejo de cada tramo + 5 min de entrega por parada
@@ -1636,13 +1654,14 @@ document.addEventListener('DOMContentLoaded', function () {
       if (rd.optimizada) pendientes.forEach(function (id) {
         var x = tr[id]; if (!x) { primero = false; return; }
         t += (primero && !rd.inicio ? 0 : x.min * 60000); primero = false;
-        etas[id] = { hora: hhmm(t), km: x.km }; t += 5 * 60000;
+        etas[id] = { hora: hhmm(t), km: x.km, t: t }; t += 5 * 60000;
       });
       var etaFin = rd.optimizada && pendientes.length && tr.__fin ? { hora: hhmm(t + tr.__fin.min * 60000), km: tr.__fin.km } : null;
       var conPunto = sel.map(porId).filter(function (c) { return c && c.lat; });
       if (window.L && conPunto.length) h += '<div class="tarjeta k-mapa-caja"><div id="kMapa"></div></div>';
       var pr = (rd.prioridad || []).filter(function (id) { return sel.indexOf(id) >= 0 && !e[id]; });
-      h += sel.map(function (id, i) { return tarjeta(porId(id), e, r, i + 1, id === sigId, true, (rd.sinUbicar || []).indexOf(id) >= 0, etas[id], pr.indexOf(id) + 1); }).join('');
+      var amSet = rd.am || [];
+      h += sel.map(function (id, i) { return tarjeta(porId(id), e, r, i + 1, id === sigId, true, (rd.sinUbicar || []).indexOf(id) >= 0, etas[id], pr.indexOf(id) + 1, amSet.indexOf(id) >= 0); }).join('');
       var bf = base();
       h += '<div class="cli fin"><button class="cli-ir" data-irbase="1"><span class="ic">🏁</span><span style="min-width:0"><b>Fin de ruta: ' + esc(bf.nombre) + '</b><small>' + esc(bf.direccion) + '</small>' +
         (pendientes.length ? '' : '<div class="cli-est" style="color:#ffb300">➡️ Volver a la empresa</div>') +
@@ -1651,6 +1670,7 @@ document.addEventListener('DOMContentLoaded', function () {
       lista.innerHTML = h;
       if (window.L && conPunto.length) dibujarMapa(rd, sel, e, sigId);
       document.getElementById('kOpt').onclick = function () { optimizar(); };
+      document.getElementById('kDesdePed').onclick = desdePedidos;
       document.getElementById('kLimpiarRuta').onclick = function () { if (!confirm('¿Vaciar la ruta de hoy? Los clientes siguen en tu lista.')) return; guardarRuta({ fecha: hoy(), ids: [], optimizada: false }); pintar(); };
       return;
     }
@@ -1800,6 +1820,102 @@ document.addEventListener('DOMContentLoaded', function () {
     };
   }
 
+  // ---------- Armar la ruta del día desde la lista de pedidos (misma lectura que Conteo de clientes) ----------
+  function clv(t) { return norm(t).replace(/[^a-z0-9ñ ]/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function alias() { return g('alias_clientes', {}); }
+  function buscarCliente(nombre) {
+    var k = clv(nombre), t = db(), a = alias()[k];
+    if (a && porId(a)) return porId(a);
+    return t.filter(function (c) { return clv(c.nombre) === k; })[0] || null;
+  }
+  function parecidos(nombre) {   // sugerencias para "Es este cliente"
+    var k = clv(nombre), pk = k.split(' ');
+    return db().map(function (c) {
+      var n = clv(c.nombre), pn = n.split(' '), p = 0;
+      if (n.indexOf(k) === 0 || k.indexOf(n) === 0) p += 5; else if (n.indexOf(k) >= 0 || k.indexOf(n) >= 0) p += 3;
+      pk.forEach(function (w) { if (w.length > 1 && pn.some(function (x) { return x === w || (w.length > 2 && x.indexOf(w) === 0); })) p += 2; });
+      return { c: c, p: p };
+    }).filter(function (x) { return x.p > 0; }).sort(function (a, b) { return b.p - a.p; }).slice(0, 5).map(function (x) { return x.c; });
+  }
+  function desdePedidos() {
+    var f = document.createElement('div'); f.className = 'k-fondo';
+    f.innerHTML = '<div class="k-caja"><h3>📋 Armar ruta desde los pedidos</h3>' +
+      '<p class="ayuda">Pegue la lista de pedidos del día (la misma de Suma pedidos). La app reconoce los clientes, los pone en la ruta de hoy y la ordena. Los clientes con <b>AM</b> van antes del mediodía; los con ❌ no se incluyen.</p>' +
+      '<textarea id="kpT" placeholder="Pegue aquí la lista de pedidos"></textarea>' +
+      '<div class="botones"><button id="kpPegar">' + ICO.copy + 'Pegar</button><button class="prim" id="kpOk">Armar ruta</button></div>' +
+      '<button class="luego" id="kpX">Cancelar</button></div>';
+    document.body.appendChild(f);
+    var ta = f.querySelector('#kpT');
+    f.querySelector('#kpX').onclick = function () { f.remove(); };
+    f.querySelector('#kpPegar').onclick = function () { if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(function (t) { ta.value = t; }, function () { ta.focus(); }); else ta.focus(); };
+    f.querySelector('#kpOk').onclick = function () {
+      var txt = ta.value.trim(); if (!txt) { ta.focus(); return; }
+      var r, dirs = {};
+      try { r = window.Conteo.contar(txt, new Date(), {}); dirs = window.SumaPedidos.sumar(txt, {}).direcciones || {}; } catch (x) { aviso('No se pudo leer la lista: ' + x.message, 4000); return; }
+      if (!r.clientes.length) { aviso('No se encontraron clientes en la lista', 3000); return; }
+      f.remove();
+      var items = r.clientes.map(function (n) {
+        var am = /\bAM\b/i.test(n), base = n.replace(/\bAM\b/gi, ' ').replace(/\s+/g, ' ').trim();
+        return { texto: n, nombre: base, am: am, dir: dirs[n] || '', c: buscarCliente(base) };
+      });
+      resolverFaltantes(items, function () { aplicarRuta(items, r.excluidos || []); });
+    };
+  }
+  function resolverFaltantes(items, listo) {
+    var faltan = items.filter(function (x) { return !x.c && !x.omitir; });
+    if (!faltan.length) return listo();
+    var it = faltan[0], sug = parecidos(it.nombre), todos = db().slice().sort(function (a, b) { return norm(a.nombre) < norm(b.nombre) ? -1 : 1; });
+    var f = document.createElement('div'); f.className = 'k-fondo';
+    f.innerHTML = '<div class="k-caja"><h3>Cliente no encontrado</h3>' +
+      '<p class="ayuda">' + (items.length - faltan.length) + ' de ' + items.length + ' clientes listos · faltan ' + faltan.length + '</p>' +
+      '<div class="k-nf"><b>' + esc(it.nombre) + (it.am ? ' · 🌅 AM' : '') + '</b><div class="mini">Así viene en la lista de pedidos</div>' +
+      '<label>Dirección para agregarlo como cliente nuevo</label><input id="knD" value="' + esc(it.dir) + '" placeholder="Ej. Arauco 5049, Coquimbo">' +
+      '<div class="botones"><button class="prim" id="knNuevo">➕ Agregar cliente nuevo</button></div></div>' +
+      (todos.length ? '<div class="k-nf"><b>¿Es un cliente de su lista?</b><div class="mini">Si en su lista tiene otro nombre, elíjalo; la app lo recordará.</div>' +
+        '<select id="knSel"><option value="">Elegir cliente…</option>' +
+        (sug.length ? '<optgroup label="Parecidos">' + sug.map(function (c) { return '<option value="' + c.id + '">' + esc(c.nombre) + '</option>'; }).join('') + '</optgroup>' : '') +
+        '<optgroup label="Todos">' + todos.map(function (c) { return '<option value="' + c.id + '">' + esc(c.nombre) + '</option>'; }).join('') + '</optgroup></select>' +
+        '<div class="botones"><button id="knEs">✓ Es este cliente</button></div></div>' : '') +
+      '<button class="luego" id="knSaltar">Dejar fuera de la ruta</button></div>';
+    document.body.appendChild(f);
+    f.querySelector('#knNuevo').onclick = function () {
+      var d = f.querySelector('#knD').value.trim(); if (!d) { f.querySelector('#knD').focus(); aviso('Escriba la dirección del cliente'); return; }
+      var t = db(), c = { id: nuevoId(), nombre: it.nombre.charAt(0).toUpperCase() + it.nombre.slice(1), direccion: d, nota: '' };
+      t.push(c); guardarDb(t); it.c = c; f.remove(); resolverFaltantes(items, listo);
+    };
+    var es = f.querySelector('#knEs'); if (es) es.onclick = function () {
+      var id = f.querySelector('#knSel').value; if (!id) { aviso('Elija un cliente de la lista'); return; }
+      var a = alias(); a[clv(it.nombre)] = id; sv('alias_clientes', a); it.c = porId(id); f.remove(); resolverFaltantes(items, listo);
+    };
+    f.querySelector('#knSaltar').onclick = function () { it.omitir = true; f.remove(); resolverFaltantes(items, listo); };
+  }
+  function aplicarRuta(items, excluidos) {
+    var ok = items.filter(function (x) { return x.c; }), vistos = {}, ids = [], am = [];
+    ok.forEach(function (x) { if (vistos[x.c.id]) { if (x.am && am.indexOf(x.c.id) < 0) am.push(x.c.id); return; } vistos[x.c.id] = 1; ids.push(x.c.id); if (x.am) am.push(x.c.id); });
+    var omit = items.filter(function (x) { return x.omitir; }).map(function (x) { return x.nombre; });
+    var rd = rutaDia(), e = estados();
+    function guardar(reemplazar) {
+      var hechos = rd.ids.filter(function (id) { return e[id]; });
+      var base = reemplazar ? hechos : rd.ids.slice();
+      ids.forEach(function (id) { if (base.indexOf(id) < 0) base.push(id); });
+      rd.ids = base; rd.am = (reemplazar ? [] : (rd.am || [])).concat(am.filter(function (id) { return (rd.am || []).indexOf(id) < 0 || reemplazar; }));
+      rd.prioridad = (rd.prioridad || []).filter(function (id) { return base.indexOf(id) >= 0; });
+      rd.optimizada = false; rd.tramos = {}; rd.linea = []; guardarRuta(rd); vista = 'ruta'; pintar(); window.scrollTo(0, 0);
+      var msg = ids.length + ' clientes en la ruta' + (am.length ? ' · ' + am.length + ' AM' : '') + (omit.length ? ' · fuera: ' + omit.join(', ') : '') + (excluidos.length ? ' · con ❌: ' + excluidos.join(', ') : '');
+      aviso(msg, 4000);
+      if (rd.ids.filter(function (x) { return !e[x]; }).length > 1) setTimeout(optimizar, 900);
+    }
+    var pendientesAntes = rd.ids.filter(function (id) { return !e[id] && porId(id); }).length;
+    if (!pendientesAntes) return guardar(true);
+    var f = document.createElement('div'); f.className = 'k-fondo';
+    f.innerHTML = '<div class="k-caja"><h3>Ya hay una ruta hoy</h3><p class="ayuda">La ruta de hoy tiene ' + pendientesAntes + ' clientes por entregar. ¿Qué hago con los ' + ids.length + ' de la lista?</p>' +
+      '<div class="botones"><button class="prim" id="kaR">Reemplazar la ruta</button><button id="kaA">Agregar a la ruta</button></div><button class="luego" id="kaX">Cancelar</button></div>';
+    document.body.appendChild(f);
+    f.querySelector('#kaR').onclick = function () { f.remove(); guardar(true); };
+    f.querySelector('#kaA').onclick = function () { f.remove(); guardar(false); };
+    f.querySelector('#kaX').onclick = function () { f.remove(); };
+  }
+
   // Agregar / editar / eliminar
   function editar(id) {
     var c = porId(id) || { id: null, nombre: '', direccion: '', nota: '' };
@@ -1812,7 +1928,7 @@ document.addEventListener('DOMContentLoaded', function () {
       (c.id ? '<button class="luego" id="kfU" style="opacity:.9;color:#33ccff">📍 Estoy en el local: guardar mi ubicación como la del cliente</button>' +
               (c.lat ? '<div class="mini" style="text-align:center">Ubicado en el mapa ✓</div>' : '') : '') +
       '<div class="botones"><button class="prim" id="kfG">Guardar</button>' + (c.id ? '<button class="peligro" id="kfB">Eliminar</button>' : '') + '</div>' +
-      (c.id && rutaDia().ids.indexOf(c.id) >= 0 ? '<button class="luego" id="kfQ">Quitar de la ruta de hoy</button>' : '') +
+      (c.id && rutaDia().ids.indexOf(c.id) >= 0 ? '<button class="luego" id="kfAM" style="color:#ffb300">' + ((rutaDia().am || []).indexOf(c.id) >= 0 ? '🌅 Hoy es AM · tocar para quitar' : '🌅 Marcar AM hoy (antes del mediodía)') + '</button><button class="luego" id="kfQ">Quitar de la ruta de hoy</button>' : '') +
       (c.id ? '<div class="botones"><button id="kfOk">👍 Entregado</button><button id="kfNo">❌ No entregado</button></div>' +
               (st ? '<button class="luego" id="kfR">Quitar marca de hoy</button>' : '') : '') +
       '<button class="luego" id="kfX">Cancelar</button></div>';
@@ -1844,6 +1960,7 @@ document.addEventListener('DOMContentLoaded', function () {
       f.querySelector('#kfOk').onclick = function () { marcar(c.id, 'ok'); cerrar(); pintar(); };
       f.querySelector('#kfNo').onclick = function () { marcar(c.id, 'no'); cerrar(); pintar(); };
       var r = f.querySelector('#kfR'); if (r) r.onclick = function () { marcar(c.id, null); cerrar(); pintar(); };
+      var qa = f.querySelector('#kfAM'); if (qa) qa.onclick = function () { var rd = rutaDia(), a = rd.am || [], i = a.indexOf(c.id); if (i >= 0) a.splice(i, 1); else a.push(c.id); rd.am = a; rd.optimizada = false; guardarRuta(rd); cerrar(); pintar(); aviso(i >= 0 ? 'AM quitado' : '🌅 ' + c.nombre + ' marcado AM · toque "Ordenar mejor ruta"', 2600); };
       var qq = f.querySelector('#kfQ'); if (qq) qq.onclick = function () { var rd = rutaDia(); rd.ids = rd.ids.filter(function (x) { return x !== c.id; }); guardarRuta(rd); cerrar(); pintar(); };
     }
   }
@@ -1858,6 +1975,7 @@ document.addEventListener('DOMContentLoaded', function () {
       '<p class="ayuda">Si un nombre ya existe, se actualiza su dirección. También sirve para restaurar un respaldo.</p>' +
       '<div class="botones"><button class="prim" id="kfA">Agregar a la lista</button></div>' +
       '<div class="botones"><button id="kfC">' + ICO.copy + 'Copiar respaldo</button><button id="kfS">' + ICO.share + 'Compartir respaldo</button></div>' +
+      '<button class="luego" id="kfP" style="color:#33ccff">📋 Armar ruta desde la lista de pedidos</button>' +
       '<button class="luego" id="kfT" style="color:#66bb6a">🚦 Tráfico en vivo (TomTom): ' + (ttClave() ? 'activado · tocar para desactivar' : 'desactivado · tocar para activar') + '</button>' +
       '<button class="luego" id="kfE" style="color:#ffb300">🏁 Empresa (fin de ruta): ' + esc(base().direccion) + '</button>' +
       '<button class="luego" id="kfH">Borrar las marcas de entrega de hoy</button>' +
@@ -1865,6 +1983,7 @@ document.addEventListener('DOMContentLoaded', function () {
     document.body.appendChild(f);
     f.querySelector('#kfX').onclick = function () { f.remove(); };
     f.querySelector('#kfE').onclick = function () { f.remove(); editarBase(); };
+    f.querySelector('#kfP').onclick = function () { f.remove(); desdePedidos(); };
     f.querySelector('#kfT').onclick = function () { var on = !!ttClave(); sv('tomtom_clave', on ? '' : null); try { if (!on) localStorage.removeItem('tomtom_clave'); } catch (x) {} f.remove(); aviso(on ? 'Tráfico en vivo desactivado' : '🚦 Tráfico en vivo activado'); };
     f.querySelector('#kfA').onclick = function () {
       var t = db(), nuevos = 0, act = 0;

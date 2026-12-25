@@ -1,11 +1,11 @@
 {
-  "versionCode": 47,
-  "versionName": "5.7",
+  "versionCode": 48,
+  "versionName": "5.8",
   "tamano": "2,4 MB",
   "apk": "https://raw.githubusercontent.com/BYRONBOYDCL/dival-actualizaciones/main/DistribuidoraDival.apk",
   "web": "https://byronboydcl.github.io/dival-actualizaciones/app/",
   "notas": [
-    "Ruta del día con tráfico en vivo (TomTom)",
-    "Si no hay tráfico disponible, ordena como antes"
+    "Armar la ruta del día desde la lista de pedidos",
+    "Clientes AM primero, antes del mediodía"
   ]
 }
