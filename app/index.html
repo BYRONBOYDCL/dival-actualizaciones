@@ -462,7 +462,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <a class="opcion" href="#desh"><span class="ic" data-ico="doc"></span><span class="tx"><b>Suma Desh facturas</b><small>Por cliente, para facturar</small></span><span class="fl" data-ico="next"></span></a>
     <a class="opcion" href="#cuenta"><span class="ic" data-ico="bank"></span><span class="tx"><b>Cuenta bancaria &amp; contacto</b><small>Depósitos y WhatsApp</small></span><span class="fl" data-ico="next"></span></a>
   </div>
-  <div class="version"><span id="verApp">Versión 5.8</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
+  <div class="version"><span id="verApp">Versión 5.9</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
   <div class="autor">Aplicación creada por Byron Boyd</div>
 </section>
 
@@ -1305,7 +1305,7 @@ document.addEventListener('DOMContentLoaded', function () {
   var lista = document.getElementById('kLista'), buscar = document.getElementById('kBuscar'), resumen = document.getElementById('kResumen');
   var vista = 'todos';   // 'todos' | 'ruta'
   function g(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
-  function sv(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function sv(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} if (CLAVES_RESP && CLAVES_RESP.indexOf(k) >= 0) respaldarAuto(); }
   function esc(t) { return String(t || '').replace(/[&<>"]/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function norm(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
   function hoy() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
@@ -1820,6 +1820,67 @@ document.addEventListener('DOMContentLoaded', function () {
     };
   }
 
+  // ---------- Respaldo de clientes: automático (Android, carpeta Descargas), enviar y restaurar ----------
+  var CLAVES_RESP = ['clientes_db', 'alias_clientes', 'base_empresa'], tResp = null;
+  function armarRespaldo() {
+    var d = {}; CLAVES_RESP.forEach(function (k) { var v = g(k, null); if (v != null) d[k] = v; });
+    return JSON.stringify({ app: 'DIVAL', tipo: 'respaldo', version: 1, fecha: new Date().toISOString(), clientes: (d.clientes_db || []).length, datos: d });
+  }
+  function respaldarAuto(ya) {
+    if (!(window.Android && Android.guardarRespaldo) || window.DIVAL_WEB) return;
+    clearTimeout(tResp);
+    tResp = setTimeout(function () {
+      if (!g('clientes_db', []).length) return;
+      var r = String(Android.guardarRespaldo(armarRespaldo()));
+      if (r.indexOf('ok') === 0) { try { localStorage.setItem('respaldo_ultimo', JSON.stringify(Date.now())); localStorage.removeItem('respaldo_error'); } catch (x) {} }
+      else try { localStorage.setItem('respaldo_error', JSON.stringify(r)); } catch (x) {}
+    }, ya ? 0 : 3000);
+  }
+  function fechaHora(t) { var d = new Date(t); return ('0' + d.getDate()).slice(-2) + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + d.getFullYear() + ' ' + hhmm(t); }
+  function enviarRespaldo() {
+    var j = armarRespaldo(), nombre = 'DIVAL-respaldo-' + hoy() + '.json';
+    if (window.Android && Android.compartirRespaldo && !window.DIVAL_WEB) { Android.compartirRespaldo(j, nombre); return; }
+    try {
+      var fl = new File([j], nombre, { type: 'application/json' });
+      if (navigator.canShare && navigator.canShare({ files: [fl] })) { navigator.share({ files: [fl], title: 'Respaldo DIVAL' }); return; }
+    } catch (x) {}
+    if (navigator.share) navigator.share({ text: j }); else if (navigator.clipboard) { navigator.clipboard.writeText(j); aviso('Respaldo copiado: péguelo en WhatsApp o correo'); }
+  }
+  function restaurarTexto(t) {
+    var o = null; t = String(t || '');
+    try { o = JSON.parse(t.trim()); } catch (e) { var m = t.match(/\{[\s\S]*\}/); if (m) try { o = JSON.parse(m[0]); } catch (x) {} }
+    if (!o || o.app !== 'DIVAL' || !o.datos || !Array.isArray(o.datos.clientes_db)) { aviso('Ese archivo o texto no es un respaldo de DIVAL', 3500); return; }
+    var n = o.datos.clientes_db.length, act = db().length;
+    if (!confirm('¿Restaurar el respaldo del ' + fechaHora(o.fecha) + '?\n\nTiene ' + n + ' clientes. Reemplazará los ' + act + ' clientes que hay ahora en este teléfono.')) return;
+    CLAVES_RESP.forEach(function (k) { if (o.datos[k] !== undefined) sv(k, o.datos[k]); });
+    document.querySelectorAll('.k-fondo').forEach(function (x) { x.remove(); });
+    pintar(); aviso('✅ Respaldo restaurado: ' + n + ' clientes', 3000);
+  }
+  window.__respaldo = restaurarTexto;
+  function menuRespaldo() {
+    var esAndroid = !!(window.Android && Android.guardarRespaldo && !window.DIVAL_WEB);
+    var ult = g('respaldo_ultimo', null), err = g('respaldo_error', null);
+    var estado = esAndroid ? (err ? '⚠️ La última copia automática falló: ' + esc(err) : ult ? '✅ Copia automática al día · última: ' + fechaHora(ult) : 'La primera copia se hace al guardar o cambiar un cliente.')
+      + '<br>Archivo: <b>Descargas › DIVAL-respaldo.json</b> (queda aunque desinstale la app).'
+      : 'En iPhone no se puede guardar el archivo solo: toque <b>Enviar respaldo</b> de vez en cuando y guárdelo en WhatsApp, correo o Archivos.';
+    var f = document.createElement('div'); f.className = 'k-fondo';
+    f.innerHTML = '<div class="k-caja"><h3>💾 Respaldo de clientes</h3><p class="ayuda">' + estado + '</p>' +
+      '<p class="ayuda">Guarda: ' + db().length + ' clientes con su dirección y ubicación exacta, los nombres aprendidos de los pedidos y la dirección de la empresa.</p>' +
+      '<div class="botones"><button class="prim" id="krE">' + ICO.share + 'Enviar respaldo</button></div>' +
+      '<div class="botones"><button id="krA">📂 Restaurar desde archivo</button></div>' +
+      '<label>O pegue aquí el respaldo para restaurarlo</label><textarea id="krT" style="min-height:80px" placeholder="Pegue el texto del respaldo"></textarea>' +
+      '<div class="botones"><button id="krP">Restaurar lo pegado</button></div>' +
+      '<input type="file" id="krF" accept=".json,application/json,text/plain" style="display:none">' +
+      '<button class="luego" id="krX">Cerrar</button></div>';
+    document.body.appendChild(f);
+    f.querySelector('#krX').onclick = function () { f.remove(); };
+    f.querySelector('#krE').onclick = function () { if (!db().length) { aviso('No hay clientes para respaldar'); return; } enviarRespaldo(); };
+    f.querySelector('#krP').onclick = function () { restaurarTexto(f.querySelector('#krT').value); };
+    var inp = f.querySelector('#krF');
+    inp.onchange = function () { var fl = inp.files && inp.files[0]; if (!fl) return; var rd = new FileReader(); rd.onload = function () { restaurarTexto(rd.result); }; rd.readAsText(fl); };
+    f.querySelector('#krA').onclick = function () { if (esAndroid && Android.elegirRespaldo) Android.elegirRespaldo(); else inp.click(); };
+  }
+
   // ---------- Armar la ruta del día desde la lista de pedidos (misma lectura que Conteo de clientes) ----------
   function clv(t) { return norm(t).replace(/[^a-z0-9ñ ]/g, ' ').replace(/\s+/g, ' ').trim(); }
   function alias() { return g('alias_clientes', {}); }
@@ -1974,7 +2035,8 @@ document.addEventListener('DOMContentLoaded', function () {
       '<textarea id="kfV" placeholder="Nombre | Dirección | Nota&#10;Crunchy Florida | Av. Florida 123, La Serena&#10;Bonsai | Calle Larga 45, Coquimbo"></textarea>' +
       '<p class="ayuda">Si un nombre ya existe, se actualiza su dirección. También sirve para restaurar un respaldo.</p>' +
       '<div class="botones"><button class="prim" id="kfA">Agregar a la lista</button></div>' +
-      '<div class="botones"><button id="kfC">' + ICO.copy + 'Copiar respaldo</button><button id="kfS">' + ICO.share + 'Compartir respaldo</button></div>' +
+      '<div class="botones"><button id="kfC">' + ICO.copy + 'Copiar lista</button><button id="kfS">' + ICO.share + 'Compartir lista</button></div>' +
+      '<button class="luego" id="kfR2" style="color:#66bb6a">💾 Respaldo de clientes (automático, enviar, restaurar)</button>' +
       '<button class="luego" id="kfP" style="color:#33ccff">📋 Armar ruta desde la lista de pedidos</button>' +
       '<button class="luego" id="kfT" style="color:#66bb6a">🚦 Tráfico en vivo (TomTom): ' + (ttClave() ? 'activado · tocar para desactivar' : 'desactivado · tocar para activar') + '</button>' +
       '<button class="luego" id="kfE" style="color:#ffb300">🏁 Empresa (fin de ruta): ' + esc(base().direccion) + '</button>' +
@@ -1984,6 +2046,7 @@ document.addEventListener('DOMContentLoaded', function () {
     f.querySelector('#kfX').onclick = function () { f.remove(); };
     f.querySelector('#kfE').onclick = function () { f.remove(); editarBase(); };
     f.querySelector('#kfP').onclick = function () { f.remove(); desdePedidos(); };
+    f.querySelector('#kfR2').onclick = function () { f.remove(); menuRespaldo(); };
     f.querySelector('#kfT').onclick = function () { var on = !!ttClave(); sv('tomtom_clave', on ? '' : null); try { if (!on) localStorage.removeItem('tomtom_clave'); } catch (x) {} f.remove(); aviso(on ? 'Tráfico en vivo desactivado' : '🚦 Tráfico en vivo activado'); };
     f.querySelector('#kfA').onclick = function () {
       var t = db(), nuevos = 0, act = 0;
@@ -2015,6 +2078,7 @@ document.addEventListener('DOMContentLoaded', function () {
   window.addEventListener('hashchange', function () { if (location.hash === '#clientes') { pintar(); preguntarLlegada(); } });
   pintar();
   if (location.hash === '#clientes') preguntarLlegada();
+  (function () { var u = g('respaldo_ultimo', 0); if (!u || new Date(u).toDateString() !== new Date().toDateString()) respaldarAuto(true); })();   // copia diaria
 })();
 </script>
 </body>

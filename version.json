@@ -1,11 +1,11 @@
 {
-  "versionCode": 48,
-  "versionName": "5.8",
+  "versionCode": 49,
+  "versionName": "5.9",
   "tamano": "2,4 MB",
   "apk": "https://raw.githubusercontent.com/BYRONBOYDCL/dival-actualizaciones/main/DistribuidoraDival.apk",
   "web": "https://byronboydcl.github.io/dival-actualizaciones/app/",
   "notas": [
-    "Armar la ruta del día desde la lista de pedidos",
-    "Clientes AM primero, antes del mediodía"
+    "Respaldo automático de clientes en Descargas",
+    "Enviar y restaurar respaldo"
   ]
 }
