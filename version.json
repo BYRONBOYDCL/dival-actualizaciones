@@ -1,10 +1,10 @@
 {
-  "versionCode": 54,
-  "versionName": "6.4",
+  "versionCode": 55,
+  "versionName": "6.5",
   "tamano": "2,4 MB",
   "apk": "https://raw.githubusercontent.com/BYRONBOYDCL/dival-actualizaciones/main/DistribuidoraDival.apk",
   "web": "https://byronboydcl.github.io/dival-actualizaciones/app/",
   "notas": [
-    "Al entregar: aviso rojo para anotar la entrega en WhatsApp antes de seguir"
+    "El botón de anotar abre directo el grupo DISTRIBUIDORA DIVAL en WhatsApp"
   ]
 }

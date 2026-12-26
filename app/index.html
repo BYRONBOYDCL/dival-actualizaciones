@@ -624,7 +624,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <a class="opcion" href="#calc"><span class="ic" data-ico="calc"></span><span class="tx"><b>Calculadora</b><small>Revisar cálculos en terreno</small></span><span class="fl" data-ico="next"></span></a>
     <a class="opcion" href="#cuenta"><span class="ic" data-ico="bank"></span><span class="tx"><b>Cuenta bancaria &amp; contacto</b><small>Depósitos y WhatsApp</small></span><span class="fl" data-ico="next"></span></a>
   </div>
-  <div class="version"><span id="verApp">Versión 6.4</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
+  <div class="version"><span id="verApp">Versión 6.5</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
   <div class="autor">Aplicación creada por Byron Boyd</div>
 </section>
 
@@ -2003,17 +2003,38 @@ document.addEventListener('DOMContentLoaded', function () {
       '<div class="guia" style="font-size:27px">ANTES DE SEGUIR, ANOTA LA ENTREGA ACTUAL EN WHATSAPP</div>' +
       '<div id="kAnMsg" class="mini" style="text-align:center;min-height:0;margin:8px 0 0"></div>' +
       '<div class="k-sino"><button class="si" id="kAnSi">✅ Anotado</button><button class="no" id="kAnNo">❌ No anotado</button></div>' +
-      '<div class="botones" id="kAnWa" hidden><button class="prim" style="background:#25d366">💬 Abrir WhatsApp para anotar</button></div></div>';
+      '<div class="botones" id="kAnWa" hidden><button class="prim" style="background:#25d366">💬 Abrir grupo DISTRIBUIDORA DIVAL</button></div></div>';
     document.body.appendChild(f);
     f.querySelector('#kAnSi').onclick = function () { sv('pend_anotar', null); f.remove(); pintar(); aviso('✅ Entrega anotada · ' + c.nombre, 1800); if (seguir) seguir(); };
     f.querySelector('#kAnNo').onclick = function () {
       var m = f.querySelector('#kAnMsg'); m.innerHTML = '<b style="color:#ff5252;font-size:16px">No puede seguir al siguiente cliente hasta anotar la entrega.</b><br>Anótela en WhatsApp y después toque ✅ Anotado.';
       f.querySelector('#kAnWa').hidden = false;
     };
-    f.querySelector('#kAnWa button').onclick = function () {
-      var t = c.nombre + ' ✅ entregado ' + hhmm(Date.now()) + '\n';
-      if (window.Android && Android.whatsapp) Android.whatsapp(t); else location.href = 'https://wa.me/?text=' + encodeURIComponent(t);
+    f.querySelector('#kAnWa button').onclick = abrirGrupoWhatsApp;
+  }
+  // Abre WhatsApp directo en el grupo DISTRIBUIDORA DIVAL (con su enlace de invitación), sin texto escrito
+  function enlaceGrupo() { var l = g('grupo_wa', ''); return /^https:\/\/chat\.whatsapp\.com\/\S+$/.test(l) ? l : ''; }
+  function abrirGrupoWhatsApp() {
+    var l = enlaceGrupo();
+    if (!l) { configurarGrupo(true); return; }
+    if (window.Android && Android.abrirWhatsApp) Android.abrirWhatsApp(l); else location.href = l;
+  }
+  function configurarGrupo(yAbrir) {
+    var f = document.createElement('div'); f.className = 'k-fondo';
+    f.innerHTML = '<div class="k-caja"><h3>💬 Grupo de WhatsApp para anotar</h3>' +
+      '<p class="ayuda">Para que la app abra directo el grupo <b>DISTRIBUIDORA DIVAL</b>, pegue aquí su enlace de invitación:<br>en WhatsApp abra el grupo → toque el nombre del grupo → <b>Invitar mediante enlace</b> (o "Enlace del grupo") → <b>Copiar enlace</b>.</p>' +
+      '<label>Enlace del grupo</label><input id="kgL" value="' + esc(enlaceGrupo()) + '" placeholder="https://chat.whatsapp.com/…">' +
+      '<div class="botones"><button id="kgP">' + ICO.copy + 'Pegar</button><button class="prim" id="kgG">Guardar</button></div>' +
+      '<button class="luego" id="kgS">' + (yAbrir ? 'Abrir WhatsApp sin el grupo' : 'Cerrar') + '</button></div>';
+    document.body.appendChild(f);
+    var inp = f.querySelector('#kgL');
+    f.querySelector('#kgP').onclick = function () { if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(function (t) { inp.value = t.trim(); }, function () { inp.focus(); }); else inp.focus(); };
+    f.querySelector('#kgG').onclick = function () {
+      var m = inp.value.match(/https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]+/);
+      if (!m) { aviso('Ese no es un enlace de grupo de WhatsApp (debe empezar con https://chat.whatsapp.com/)', 4000); return; }
+      sv('grupo_wa', m[0]); f.remove(); aviso('✅ Grupo guardado'); if (yAbrir) abrirGrupoWhatsApp();
     };
+    f.querySelector('#kgS').onclick = function () { f.remove(); if (yAbrir) { if (window.Android && Android.abrirWhatsApp) Android.abrirWhatsApp(''); else location.href = 'https://wa.me/'; } };
   }
   function seguirDespuesDe(c) {
     var rd = rutaDia(), e = estados(), sig = rd.ids.filter(function (id) { return !e[id] && porId(id); })[0];
@@ -2091,7 +2112,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   // ---------- Respaldo de clientes: automático (Android, carpeta Descargas), enviar y restaurar ----------
-  var CLAVES_RESP = ['clientes_db', 'alias_clientes', 'base_empresa'], tResp = null;
+  var CLAVES_RESP = ['clientes_db', 'alias_clientes', 'base_empresa', 'grupo_wa'], tResp = null;
   function armarRespaldo() {
     var d = {}; CLAVES_RESP.forEach(function (k) { var v = g(k, null); if (v != null) d[k] = v; });
     return JSON.stringify({ app: 'DIVAL', tipo: 'respaldo', version: 1, fecha: new Date().toISOString(), clientes: (d.clientes_db || []).length, datos: d });
@@ -2446,6 +2467,7 @@ document.addEventListener('DOMContentLoaded', function () {
       '<p class="ayuda">Si un nombre ya existe, se actualiza su dirección. También sirve para restaurar un respaldo.</p>' +
       '<div class="botones"><button class="prim" id="kfA">Agregar a la lista</button></div>' +
       '<div class="botones"><button id="kfC">' + ICO.copy + 'Copiar lista</button><button id="kfS">' + ICO.share + 'Compartir lista</button></div>' +
+      '<button class="luego" id="kfW" style="color:#25d366">💬 Grupo de WhatsApp para anotar entregas' + (enlaceGrupo() ? ' ✓' : '') + '</button>' +
       '<button class="luego" id="kfR2" style="color:#66bb6a">💾 Respaldo de clientes (automático, enviar, restaurar)</button>' +
       '<button class="luego" id="kfP" style="color:#33ccff">📋 Armar ruta desde la lista de pedidos</button>' +
       '<button class="luego" id="kfT" style="color:#66bb6a">🚦 Tráfico en vivo (TomTom): ' + (ttClave() ? 'activado · tocar para desactivar' : 'desactivado · tocar para activar') + '</button>' +
@@ -2457,6 +2479,7 @@ document.addEventListener('DOMContentLoaded', function () {
     f.querySelector('#kfE').onclick = function () { f.remove(); editarBase(); };
     f.querySelector('#kfP').onclick = function () { f.remove(); desdePedidos(); };
     f.querySelector('#kfR2').onclick = function () { f.remove(); menuRespaldo(); };
+    f.querySelector('#kfW').onclick = function () { f.remove(); configurarGrupo(false); };
     f.querySelector('#kfT').onclick = function () { var on = !!ttClave(); sv('tomtom_clave', on ? '' : null); try { if (!on) localStorage.removeItem('tomtom_clave'); } catch (x) {} f.remove(); aviso(on ? 'Tráfico en vivo desactivado' : '🚦 Tráfico en vivo activado'); };
     f.querySelector('#kfA').onclick = function () {
       var t = db(), nuevos = 0, act = 0;
