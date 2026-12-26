@@ -1,11 +1,10 @@
 {
-  "versionCode": 53,
-  "versionName": "6.3",
+  "versionCode": 54,
+  "versionName": "6.4",
   "tamano": "2,4 MB",
   "apk": "https://raw.githubusercontent.com/BYRONBOYDCL/dival-actualizaciones/main/DistribuidoraDival.apk",
   "web": "https://byronboydcl.github.io/dival-actualizaciones/app/",
   "notas": [
-    "Prioridad ⚡ va primero aunque sea de La Serena",
-    "Sin parada de almuerzo en la lista"
+    "Al entregar: aviso rojo para anotar la entrega en WhatsApp antes de seguir"
   ]
 }

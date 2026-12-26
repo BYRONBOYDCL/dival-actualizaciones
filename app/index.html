@@ -624,7 +624,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <a class="opcion" href="#calc"><span class="ic" data-ico="calc"></span><span class="tx"><b>Calculadora</b><small>Revisar cálculos en terreno</small></span><span class="fl" data-ico="next"></span></a>
     <a class="opcion" href="#cuenta"><span class="ic" data-ico="bank"></span><span class="tx"><b>Cuenta bancaria &amp; contacto</b><small>Depósitos y WhatsApp</small></span><span class="fl" data-ico="next"></span></a>
   </div>
-  <div class="version"><span id="verApp">Versión 6.3</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
+  <div class="version"><span id="verApp">Versión 6.4</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
   <div class="autor">Aplicación creada por Byron Boyd</div>
 </section>
 
@@ -1850,6 +1850,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var st = e[c.id], enRuta = r && r.id === c.id && !st;
     var est = st === 'ok' ? '<div class="cli-est" style="color:#81c784">👍 Entregado hoy</div>' : st === 'no' ? '<div class="cli-est" style="color:#ff8a80">❌ No entregado hoy</div>' :
               enRuta ? '<div class="cli-est" style="color:#ffb300">🚗 En ruta</div>' : siguiente ? '<div class="cli-est" style="color:#66bb6a">🟢 Siguiente</div>' : '';
+    if (st === 'ok' && g('pend_anotar', null) === c.id) est += '<div class="cli-est" style="color:#ff5252">⚠️ Falta anotar en WhatsApp</div>';
     if (prio && !st) est += '<div class="cli-est" style="color:#ffb300">⚡ Prioridad ' + prio + '</div>';
     if (am && !st) est += (eta && eta.t > mediodia()) ? '<div class="cli-est" style="color:#ff5252">⚠️ AM: llegaría después del mediodía</div>' : '<div class="cli-est" style="color:#ffb300">🌅 AM · antes de las 12</div>';
     if (sinUbicar) est += '<div class="cli-est" style="color:#ffb300">⚠️ Dirección no encontrada en el mapa</div>';
@@ -1971,6 +1972,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // Abrir Waze con la dirección del cliente
   function irA(id) {
+    if (revisarAnotar()) return;
     var c = porId(id); if (!c) return;
     if (!c.direccion) { editar(id); aviso('Agrega la dirección para poder abrir Waze'); return; }
     sv('ruta_actual', { id: id, fecha: hoy() });
@@ -1993,7 +1995,39 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   // Al volver de Waze: ¿se entregó? Luego ofrece ir al siguiente de la ruta
+  // ---------- Recordatorio obligatorio: anotar la entrega en WhatsApp antes de seguir ----------
+  function pedirAnotar(c, seguir) {
+    sv('pend_anotar', c.id);
+    var f = document.createElement('div'); f.className = 'k-fondo k-anotar';
+    f.innerHTML = '<div class="k-caja k-llegada"><h3 style="margin-bottom:4px">' + esc(c.nombre) + '</h3><p style="margin:0 0 6px">👍 Entregado</p>' +
+      '<div class="guia" style="font-size:27px">ANTES DE SEGUIR, ANOTA LA ENTREGA ACTUAL EN WHATSAPP</div>' +
+      '<div id="kAnMsg" class="mini" style="text-align:center;min-height:0;margin:8px 0 0"></div>' +
+      '<div class="k-sino"><button class="si" id="kAnSi">✅ Anotado</button><button class="no" id="kAnNo">❌ No anotado</button></div>' +
+      '<div class="botones" id="kAnWa" hidden><button class="prim" style="background:#25d366">💬 Abrir WhatsApp para anotar</button></div></div>';
+    document.body.appendChild(f);
+    f.querySelector('#kAnSi').onclick = function () { sv('pend_anotar', null); f.remove(); pintar(); aviso('✅ Entrega anotada · ' + c.nombre, 1800); if (seguir) seguir(); };
+    f.querySelector('#kAnNo').onclick = function () {
+      var m = f.querySelector('#kAnMsg'); m.innerHTML = '<b style="color:#ff5252;font-size:16px">No puede seguir al siguiente cliente hasta anotar la entrega.</b><br>Anótela en WhatsApp y después toque ✅ Anotado.';
+      f.querySelector('#kAnWa').hidden = false;
+    };
+    f.querySelector('#kAnWa button').onclick = function () {
+      var t = c.nombre + ' ✅ entregado ' + hhmm(Date.now()) + '\n';
+      if (window.Android && Android.whatsapp) Android.whatsapp(t); else location.href = 'https://wa.me/?text=' + encodeURIComponent(t);
+    };
+  }
+  function seguirDespuesDe(c) {
+    var rd = rutaDia(), e = estados(), sig = rd.ids.filter(function (id) { return !e[id] && porId(id); })[0];
+    if (sig && rd.ids.indexOf(c.id) >= 0) setTimeout(function () { ofrecerSiguiente(sig); }, 400);
+    else if (rd.ids.indexOf(c.id) >= 0) setTimeout(ofrecerVuelta, 400);
+  }
+  function revisarAnotar() {   // si quedó pendiente (por ejemplo, fue a WhatsApp y volvió), el aviso vuelve a aparecer
+    var id = g('pend_anotar', null); if (!id || document.querySelector('.k-anotar')) return false;
+    var c = porId(id); if (!c || estados()[id] !== 'ok') { sv('pend_anotar', null); return false; }
+    document.querySelectorAll('.k-fondo').forEach(function (x) { x.remove(); });
+    pedirAnotar(c, function () { seguirDespuesDe(c); }); return true;
+  }
   function preguntarLlegada() {
+    if (revisarAnotar()) return;
     var r = ruta(); if (!r || estados()[r.id] || document.querySelector('.k-fondo')) return;
     var c = porId(r.id); if (!c) return;
     var f = document.createElement('div'); f.className = 'k-fondo';
@@ -2001,10 +2035,9 @@ document.addEventListener('DOMContentLoaded', function () {
       '<div class="k-sino"><button class="si">👍 Entregado</button><button class="no">❌ No entregado</button></div>' +
       '<button class="luego">Todavía no llego</button></div>';
     function listo(v) {
-      marcar(c.id, v); sv('ruta_actual', null); f.remove(); pintar(); aviso((v === 'ok' ? '👍 ' : '❌ ') + c.nombre);
-      var rd = rutaDia(), e = estados(), sig = rd.ids.filter(function (id) { return !e[id] && porId(id); })[0];
-      if (sig && rd.ids.indexOf(c.id) >= 0) setTimeout(function () { ofrecerSiguiente(sig); }, 400);
-      else if (rd.ids.indexOf(c.id) >= 0) setTimeout(ofrecerVuelta, 400);
+      marcar(c.id, v); sv('ruta_actual', null); f.remove(); pintar();
+      if (v === 'ok') { pedirAnotar(c, function () { seguirDespuesDe(c); }); return; }
+      aviso('❌ ' + c.nombre); seguirDespuesDe(c);
     }
     f.querySelector('.si').onclick = function () { listo('ok'); };
     f.querySelector('.no').onclick = function () { listo('no'); };
@@ -2016,7 +2049,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var f = document.createElement('div'); f.className = 'k-fondo';
     f.innerHTML = '<div class="k-caja k-llegada"><div class="ic-big">' + ICO.nav + '</div><p style="margin:0 0 4px">Siguiente cliente de la ruta</p><h3>' + esc(c.nombre) + '</h3><p>' + esc(c.direccion) + '</p>' +
       '<div class="botones"><button class="prim" id="kSig">' + ICO.nav + 'Ir con Waze</button></div><button class="luego">Ahora no</button></div>';
-    f.querySelector('#kSig').onclick = function () { f.remove(); irA(id); };
+    f.querySelector('#kSig').onclick = function () { f.remove(); if (revisarAnotar()) return; irA(id); };
     f.querySelector('.luego').onclick = function () { f.remove(); };
     document.body.appendChild(f);
   }
@@ -2395,7 +2428,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var rd = rutaDia(); rd.ids = rd.ids.filter(function (x) { return x !== c.id; }); guardarRuta(rd);
         cerrar(); pintar(); aviso('Cliente eliminado');
       };
-      f.querySelector('#kfOk').onclick = function () { marcar(c.id, 'ok'); cerrar(); pintar(); };
+      f.querySelector('#kfOk').onclick = function () { var ya = estados()[c.id] === 'ok'; marcar(c.id, 'ok'); cerrar(); pintar(); if (!ya) pedirAnotar(c, function () { seguirDespuesDe(c); }); };
       f.querySelector('#kfNo').onclick = function () { marcar(c.id, 'no'); cerrar(); pintar(); };
       var r = f.querySelector('#kfR'); if (r) r.onclick = function () { marcar(c.id, null); cerrar(); pintar(); };
       var qa = f.querySelector('#kfAM'); if (qa) qa.onclick = function () { var rd = rutaDia(), a = rd.am || [], i = a.indexOf(c.id); if (i >= 0) a.splice(i, 1); else a.push(c.id); rd.am = a; rd.optimizada = false; guardarRuta(rd); cerrar(); pintar(); aviso(i >= 0 ? 'AM quitado' : '🌅 ' + c.nombre + ' marcado AM · toque "Ordenar mejor ruta"', 2600); };
