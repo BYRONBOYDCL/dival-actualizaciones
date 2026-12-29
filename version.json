@@ -1,10 +1,10 @@
 {
-  "versionCode": 58,
-  "versionName": "6.8",
+  "versionCode": 59,
+  "versionName": "6.9",
   "tamano": "2,4 MB",
   "apk": "https://raw.githubusercontent.com/BYRONBOYDCL/dival-actualizaciones/main/DistribuidoraDival.apk",
   "web": "https://byronboydcl.github.io/dival-actualizaciones/app/",
   "notas": [
-    "Valores en terreno: botón para actualizar los precios durante el día"
+    "Suma pedidos: trutro cong se suma como Tutro congelado, no como desh"
   ]
 }

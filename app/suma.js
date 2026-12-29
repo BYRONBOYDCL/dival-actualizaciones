@@ -12,7 +12,7 @@
 
   // Orden del resumen: Desh primero, luego salmón, tutro, camarones y después todo lo demás.
   var ORDEN = ['Desh', 'Desh Levo', 'Desh congelado', 'Desh congelado Agro', 'Desh Bello', 'Desh emulsionada',
-               'Salmón con', 'Tutro', 'Camarón', 'Camarón Jetro',
+               'Salmón con', 'Tutro', 'Tutro congelado', 'Camarón', 'Camarón Jetro',
                'Kanikama', 'Papa 7', 'Papa 12', 'Papa Gajo', 'Papa sin especificar',
                'Arroz', 'Churrasco', 'Bandejas'];
 
@@ -64,7 +64,11 @@
     if (/\bbello\b/.test(n)) return { nombre: 'Desh Bello', tipo: 'bello', resto: n };
     if (/\bagro|\bamarill/.test(n) && (/desh|\bcong|agro/.test(n))) return { nombre: 'Desh congelado Agro', tipo: 'desh', resto: n };
     if (/\bemulsion/.test(n)) return { nombre: 'Desh emulsionada', tipo: 'desh', resto: n };
-    if (/\bcong(el|\b)/.test(n)) {
+    // "2 trutro cong" es trutro congelado, no desh congelado (corrección 29-12-2026)
+    if (/\b(trutro|tutro|tuto)s?\b/.test(n)) return { nombre: /\bcong(el|\b)/.test(n) ? 'Tutro congelado' : 'Tutro', tipo: 'tutro', resto: n };
+    // "cong" solo indica desh congelado si la línea no nombra otro producto (papa cong, pollo cong, etc. siguen siendo su producto)
+    var otroProd = /\b(papas?|arroz|churrasco|bandejas?|pechuga|pollo|alas?|alitas?|queso|palta|nori|panko|tempura|salsa|aceite|cebollin|pulpo|atun|reineta|merluza|filete|hamburguesas?|nuggets?|vienesas?|longaniza|chorizo|costillas?|lomo|posta|carne|cerdo|pavo)\b/.test(n);
+    if (/\bcong(el|\b)/.test(n) && (/\bdesh/.test(n) || !otroProd)) {
       var fecha = n.match(/\b(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.]\d{2,4})?\b/);
       var color = COLORES.filter(function (k) { return new RegExp('\\b' + k + '\\b').test(n); })[0];
       if (fecha) { resto = n.replace(fecha[0], ' '); return { nombre: 'Desh congelado ' + fecha[1] + '/' + fecha[2], tipo: 'desh', resto: resto }; }
