@@ -368,6 +368,11 @@
   .doble-check .x { position:absolute; top:10px; right:10px; width:44px; height:44px; border:0; border-radius:50%;
                     background:rgba(0,0,0,.28); color:#fff; font:700 26px/44px Inter,sans-serif; padding:0; cursor:pointer; }
   @keyframes dcEntra { from { opacity:0; } to { opacity:1; } }
+  .caja-sal { display:grid; grid-template-columns:62px 1fr 1fr 76px; gap:8px; align-items:center; margin:6px 0; }
+  .caja-sal span { font-weight:700; font-size:15px; }
+  .caja-sal button { padding:10px 4px; border-radius:12px; border:1px solid rgba(255,255,255,.25); background:#222; color:#fff; font-size:17px; font-weight:700; }
+  .caja-sal button.on { background:#2e7d32; border-color:#66bb6a; }
+  .caja-sal input { width:100%; padding:10px 6px; font-size:16px; text-align:center; }
   .guia { margin:16px 0 4px; padding:16px 14px; border-radius:16px; background:#d32f2f; color:#fff;
           font-size:34px; font-weight:900; line-height:1.15; text-align:center; letter-spacing:.01em;
           box-shadow:0 10px 26px rgba(229,57,53,.45); animation:latido 1.6s ease-in-out infinite; }
@@ -624,7 +629,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <a class="opcion" href="#calc"><span class="ic" data-ico="calc"></span><span class="tx"><b>Calculadora</b><small>Revisar cálculos en terreno</small></span><span class="fl" data-ico="next"></span></a>
     <a class="opcion" href="#cuenta"><span class="ic" data-ico="bank"></span><span class="tx"><b>Cuenta bancaria &amp; contacto</b><small>Depósitos y WhatsApp</small></span><span class="fl" data-ico="next"></span></a>
   </div>
-  <div class="version"><span id="verApp">Versión 6.5</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
+  <div class="version"><span id="verApp">Versión 6.6</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
   <div class="autor">Aplicación creada por Byron Boyd</div>
 </section>
 
@@ -1135,10 +1140,64 @@ document.addEventListener('DOMContentLoaded', function () {
   };
   document.getElementById('tCambiar').onclick = function (e) { e.preventDefault(); sv('terreno_dia_v3', null); vista(); window.scrollTo(0, 0); };
 
-  function calcular() {
+  // Pedido con salmón: antes de calcular, aviso rojo para revisar el peso de cada caja (pueden venir de 10 y de 11 kg mezcladas)
+  function calcularConAviso() {
+    var ped = document.getElementById('tPedido').value;
+    if (!/salm/.test(T.norm(ped))) return calcular();
+    var lineas = ped.split(/\r?\n/), cajas = [];   // {linea, n}
+    lineas.forEach(function (l, i) {
+      if (!/salm/.test(T.norm(l))) return;
+      var m = l.match(/(\d+)\s*(cjs?|cajas?)\b/i); if (m && +m[1] > 0 && +m[1] <= 40) cajas.push({ i: i, n: +m[1], txt: l.trim() });
+    });
+    var total = cajas.reduce(function (a, c) { return a + c.n; }, 0);
+    var f = document.createElement('div'); f.className = 'k-fondo';
+    var h = '<div class="k-caja"><div class="guia" style="font-size:30px">VER PESO CAJAS DE SALMÓN</div><h3 style="margin:14px 0 4px;text-align:center">¿10 o 11 kg?</h3>';
+    if (!total) h += '<p class="ayuda" style="text-align:center">Revise la etiqueta de las cajas antes de entregar.</p>';
+    else {
+      h += '<p class="ayuda" style="text-align:center">Marque el peso de cada caja según su etiqueta.</p>';
+      var k = 0;
+      cajas.forEach(function (c) {
+        if (cajas.length > 1) h += '<div class="mini" style="margin:10px 0 2px"><b>' + esc(c.txt) + '</b></div>';
+        for (var j = 0; j < c.n; j++, k++) h += '<div class="caja-sal" data-c="' + k + '"><span>Caja ' + (j + 1) + '</span><button data-p="10">10 kg</button><button data-p="11">11 kg</button><input inputmode="decimal" placeholder="otro"></div>';
+      });
+      h += '<div class="mini" id="salSuma" style="text-align:center;margin-top:8px"></div>';
+    }
+    h += '<div class="botones"><button class="prim" id="salOk"' + (total ? ' disabled' : '') + '>' + (total ? 'Calcular' : 'Revisado, calcular') + '</button></div><button class="luego">Cancelar</button></div>';
+    f.innerHTML = h; document.body.appendChild(f);
+    var pesosC = [];
+    function revisar() {
+      var filas = f.querySelectorAll('.caja-sal'); pesosC = [];
+      Array.prototype.forEach.call(filas, function (r) { var v = parseFloat(String(r.querySelector('input').value).replace(',', '.')); pesosC.push(v > 0 && v < 40 ? v : null); });
+      var ok = pesosC.every(function (x) { return x; }), s = pesosC.reduce(function (a, x) { return a + (x || 0); }, 0);
+      var sp = f.querySelector('#salSuma'); if (sp) sp.textContent = pesosC.filter(Boolean).length + ' de ' + pesosC.length + ' cajas · ' + String(Math.round(s * 1000) / 1000).replace('.', ',') + ' kg';
+      f.querySelector('#salOk').disabled = !ok;
+    }
+    Array.prototype.forEach.call(f.querySelectorAll('.caja-sal'), function (r) {
+      var inp = r.querySelector('input');
+      Array.prototype.forEach.call(r.querySelectorAll('button'), function (b) {
+        b.onclick = function () { inp.value = b.dataset.p; r.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); revisar(); };
+      });
+      inp.oninput = function () { r.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x.dataset.p === inp.value.trim()); }); revisar(); };
+    });
+    f.querySelector('.luego').onclick = function () { f.remove(); };
+    f.querySelector('#salOk').onclick = function () {
+      if (!total) { f.remove(); return calcular(); }
+      revisar(); if (!pesosC.every(function (x) { return x; })) return;
+      f.remove();
+      var k = 0, conv = lineas.slice();
+      cajas.forEach(function (c) {
+        var ws = pesosC.slice(k, k + c.n); k += c.n;
+        conv[c.i] = lineas[c.i].replace(/(\d+)\s*(cjs?|cajas?)\b\.?/i, ws.map(function (x) { return String(x); }).join(' + ') + ' kg');
+      });
+      var txt = pesosC.map(function (x) { return String(x).replace('.', ','); }).join(' + ');
+      calcular(conv.join('\n'), txt);
+    };
+  }
+  function calcular(pedConv, pesoCaja) {
     var cli = document.getElementById('tCliente').value.trim() || 'Sin nombre';
     var ped = document.getElementById('tPedido').value;
-    var r = ultimo = T.calcular(cli, ped, mapa(), { salmonPiel: piel, despacho: document.getElementById('tDespacho').checked });
+    var r = ultimo = T.calcular(cli, (typeof pedConv === 'string' && pedConv) ? pedConv : ped, mapa(), { salmonPiel: piel, despacho: document.getElementById('tDespacho').checked });
+    if (typeof pedConv === 'string' && pedConv) r.revision = (r.revision || []).concat(['Cajas de salmón según etiqueta: ' + pesoCaja + ' kg.']);
     var hist = g('terreno_hist_dia') === clave ? (g('terreno_hist') || []) : [];
     var hu = T.huella(cli, ped), dup = hist.some(function (x) { return x.huella === hu; });
 
@@ -1206,7 +1265,7 @@ document.addEventListener('DOMContentLoaded', function () {
       hist.map(function (x) { return '<li><span>' + nombreAM(x.cliente) + '</span><b>' + T.pesosCL(x.total) + '</b></li>'; }).join('') + '</ul></div>';
   }
 
-  document.getElementById('tCalcular').onclick = calcular;
+  document.getElementById('tCalcular').onclick = calcularConAviso;
   var bNuevo = document.getElementById('tNuevo');
   bNuevo.onclick = function () {
     document.getElementById('tCliente').value = ''; document.getElementById('tPedido').value = '';
