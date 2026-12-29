@@ -369,6 +369,7 @@
                     background:rgba(0,0,0,.28); color:#fff; font:700 26px/44px Inter,sans-serif; padding:0; cursor:pointer; }
   @keyframes dcEntra { from { opacity:0; } to { opacity:1; } }
   .caja-sal { display:grid; grid-template-columns:62px 1fr 1fr 76px; gap:8px; align-items:center; margin:6px 0; }
+  .t-precios { display:block; width:100%; margin:8px 0 2px; padding:13px; border-radius:14px; border:1px solid rgba(255,179,0,.55); background:rgba(255,179,0,.1); color:#ffb300; font:800 16px Inter,sans-serif; }
   .caja-sal span { font-weight:700; font-size:15px; }
   .sal-grupo { margin:10px 0 4px; }
   .sal-n { display:flex; align-items:center; gap:10px; margin:6px 0 4px; }
@@ -634,7 +635,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <a class="opcion" href="#calc"><span class="ic" data-ico="calc"></span><span class="tx"><b>Calculadora</b><small>Revisar cálculos en terreno</small></span><span class="fl" data-ico="next"></span></a>
     <a class="opcion" href="#cuenta"><span class="ic" data-ico="bank"></span><span class="tx"><b>Cuenta bancaria &amp; contacto</b><small>Depósitos y WhatsApp</small></span><span class="fl" data-ico="next"></span></a>
   </div>
-  <div class="version"><span id="verApp">Versión 6.7</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
+  <div class="version"><span id="verApp">Versión 6.8</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
   <div class="autor">Aplicación creada por Byron Boyd</div>
 </section>
 
@@ -680,7 +681,8 @@ document.addEventListener('DOMContentLoaded', function () {
     <div class="tarjeta">
       <h2>Nuevo cálculo</h2>
       <div class="fecha" id="tFecha2"></div>
-      <div class="mini">Precios confirmados hoy · <a href="#" id="tCambiar">Cambiar precios</a></div>
+      <div class="mini">Precios confirmados hoy</div>
+      <button id="tCambiar" class="t-precios">💲 Actualizar precios del día</button>
       <label class="campo col"><span>Cliente</span><input id="tCliente" autocomplete="off" placeholder="Ej: Crunchy flo"></label>
       <label class="campo col"><span>Pedido</span><textarea id="tPedido" placeholder="Desh 21.63 21.46&#10;Salmón con 3,5&#10;Churrasco 50&#10;2 arrollado primavera"></textarea></label>
       <label class="check"><input type="checkbox" id="tDespacho" checked> Sumar despacho $3.000</label>
@@ -1142,8 +1144,15 @@ document.addEventListener('DOMContentLoaded', function () {
     sv('terreno_precios_v3', lista); sv('terreno_dia_v3', clave); sv('terreno_piel', piel);
     if (g('terreno_hist_dia') !== clave) { sv('terreno_hist', []); sv('terreno_hist_dia', clave); }
     vista(); window.scrollTo(0, 0);
+    if (tActualizando) {
+      tActualizando = false;
+      var d = document.createElement('div'); d.textContent = '✅ Precios actualizados: se usan desde el próximo cálculo';
+      d.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:80;background:#2e7d32;color:#fff;padding:12px 18px;border-radius:14px;font:600 15px Inter,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.5);max-width:86%;text-align:center';
+      document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3000);
+    }
   };
-  document.getElementById('tCambiar').onclick = function (e) { e.preventDefault(); sv('terreno_dia_v3', null); vista(); window.scrollTo(0, 0); };
+  var tActualizando = false;
+  document.getElementById('tCambiar').onclick = function (e) { e.preventDefault(); tActualizando = true; sv('terreno_dia_v3', null); vista(); window.scrollTo(0, 0); };
 
   // Pedido con salmón: antes de calcular, aviso rojo y el peso de cada caja según su etiqueta (vienen de 10 y de 11 kg mezcladas).
   // Si el pedido viene en kilos ("50 salmón"), se elige cuántas cajas van y se cobra la suma real de las cajas.
