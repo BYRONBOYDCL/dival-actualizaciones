@@ -40,7 +40,8 @@
   function contar(texto, hoy, opciones) {
     hoy = hoy || new Date();
     var pendientes = !!(opciones && opciones.pendientes);
-    var r = S.sumar(texto, { ignorarEstrella: true });
+    var corr = {}; try { if (typeof localStorage !== 'undefined') corr = JSON.parse(localStorage.getItem('suma_correcciones') || '{}') || {}; } catch (e) {}
+    var r = S.sumar(texto, { ignorarEstrella: true, correcciones: corr });
     var EQ = /❌/u, OK = /\u{1F44D}/u;
 
     // Por cliente: líneas sumadas, 👍 y ❌

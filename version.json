@@ -1,11 +1,10 @@
 {
-  "versionCode": 60,
-  "versionName": "7.0",
+  "versionCode": 61,
+  "versionName": "7.1",
   "tamano": "2,4 MB",
   "apk": "https://raw.githubusercontent.com/BYRONBOYDCL/dival-actualizaciones/main/DistribuidoraDival.apk",
   "web": "https://byronboydcl.github.io/dival-actualizaciones/app/",
   "notas": [
-    "Suma pedidos: corregida la suma de desh (media caja y clientes como Almagro)",
-    "Aviso rojo si alguna línea no se pudo sumar"
+    "Suma pedidos: Revisión y mejora — la app se revisa sola y aprende las correcciones"
   ]
 }

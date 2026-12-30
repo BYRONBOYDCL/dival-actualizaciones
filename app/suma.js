@@ -239,6 +239,8 @@
     var descontados = [], noReconocidas = [], encabezado = [], supuestos = [];
     var conteo = { leidas: 0, nombres: 0, sumadas: 0, descontadas: 0, encabezado: 0, sinReconocer: 0, notas: 0, duplicadas: 0 };
     var notas = [], revisar = [], vistasConHora = {}, vistasSinHora = {};
+    var traza = [];   // qué leyó la app en cada línea (lo usa la Revisión interna)
+    var CORR = (opciones && opciones.correcciones) || {};
     // ⭐ Zona marcada: si la lista trae clientes con estrella, solo se suman esos clientes (ej. reparto de Coquimbo antes que La Serena).
     var ESTRELLA = /[\u2B50\u2605\u{1F31F}]/u, modoEstrella = !(opciones && opciones.ignorarEstrella) && ESTRELLA.test(String(entrada)), lineaEstrella = false;
 
@@ -261,6 +263,7 @@
       var mot = excluido || c.excluidoBloque;
       if (mot) {
         descontados.push({ cliente: c.nombre, texto: lineaOriginal.trim(), motivo: mot === 'x' ? 'x' : 'ok' });
+        traza.push({ linea: lineaOriginal.trim(), cliente: c.nombre, descontada: true });
         c.descontados++;
         return 'descontada';
       }
@@ -275,6 +278,7 @@
         }
       }
       c.items.push({ producto: cl.nombre, cant: m.cant, det: m.det, otro: cl.otro, camaron: cl.tipo === 'camaron' });
+      traza.push({ linea: lineaOriginal.trim(), cliente: c.nombre, producto: cl.nombre, cant: m.cant });
       return 'sumada';
     }
 
@@ -288,6 +292,18 @@
       conteo.leidas++;
       var n = norm(l);
       agregar.corrige = false;
+      // Corrección guardada por el usuario en "Revisión y mejora": esa línea se lee como él la dejó
+      var co = CORR[clave(l)];
+      if (co) {
+        if (co.ignorar) { notas.push(l); conteo.notas++; traza.push({ linea: l0.trim(), corregida: true, ignorada: true }); return; }
+        var kc0 = cliente(co.cliente, false), cc = porCliente[kc0];
+        if (excl || cc.excluidoBloque) { descontados.push({ cliente: cc.nombre, texto: l0.trim(), motivo: excl === 'x' ? 'x' : 'ok' }); cc.descontados++; conteo.descontadas++; traza.push({ linea: l0.trim(), cliente: cc.nombre, descontada: true, corregida: true }); return; }
+        var cn = { kg: +co.cant.kg || 0, cajas: +co.cant.cajas || 0, unid: +co.cant.unid || 0 };
+        cc.items.push({ producto: co.producto, cant: cn, det: null, otro: ORDEN.indexOf(co.producto) < 0, camaron: /^camar/i.test(co.producto) });
+        traza.push({ linea: l0.trim(), cliente: cc.nombre, producto: co.producto, cant: cn, corregida: true });
+        supuestos.push('Corrección guardada: "' + l0.trim() + '" → ' + cc.nombre + ' · ' + co.producto);
+        conteo.sumadas++; actual = kc0; return;
+      }
 
       // Mensaje pegado dos veces (misma hora y mismo texto): se cuenta una sola vez.
       var conHora = l0 !== String(bruta).trim().replace(/\*/g, '') && /\d{1,2}:\d{2}/.test(bruta);
@@ -486,6 +502,7 @@
       estrella: modoEstrella, otraZona: otraZona,
       descontados: descontados, encabezado: encabezado, noReconocidas: noReconocidas, sinPedido: sinPedido,
       supuestos: supuestos, conteo: conteo, auditoria: { totales: aud1, lineas: cuadra }, notas: notas, revisar: revisar,
+      traza: traza, clave: clave,
       direcciones: (function () { var d = {}; recibidos.forEach(function (c) { if (DIRS[clave(c)]) d[c] = DIRS[clave(c)]; }); return d; })()
     };
   }
@@ -586,7 +603,8 @@
     ];
   }
 
-  var api = { sumar: sumar, comoTexto: comoTexto, textoWhatsApp: textoWhatsApp, detalleResumen: detalleResumen, lineasKanikama: lineasKanikama, aporteTexto: aporteTexto,
+  function claveLinea(bruta) { return clave(limpiarEmojis(limpiarLinea(fracciones(String(bruta)))) || ''); }
+  var api = { claveLinea: claveLinea, clave: clave, norm: norm, fracciones: fracciones, sumar: sumar, comoTexto: comoTexto, textoWhatsApp: textoWhatsApp, detalleResumen: detalleResumen, lineasKanikama: lineasKanikama, aporteTexto: aporteTexto,
               totalTexto: totalTexto, controlLineas: controlLineas, num: num };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else global.SumaPedidos = api;

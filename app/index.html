@@ -369,6 +369,12 @@
                     background:rgba(0,0,0,.28); color:#fff; font:700 26px/44px Inter,sans-serif; padding:0; cursor:pointer; }
   @keyframes dcEntra { from { opacity:0; } to { opacity:1; } }
   .caja-sal { display:grid; grid-template-columns:62px 1fr 1fr 76px; gap:8px; align-items:center; margin:6px 0; }
+  .rev-it { border:1px solid rgba(255,82,82,.45); border-radius:14px; padding:12px; margin:10px 0; background:rgba(255,82,82,.06); }
+  .rev-l { font-weight:800; font-size:16px; } .rev-p { color:#ff8a80; font-weight:700; margin:4px 0; }
+  .rev-b { display:flex; gap:8px; margin-top:8px; } .rev-b button { flex:1; padding:11px; border-radius:12px; border:1px solid rgba(255,255,255,.25); background:#222; color:#fff; font-weight:700; }
+  .rev-b button.prim { background:#c62828; border-color:#e53935; }
+  .rev-g { display:flex; gap:10px; align-items:center; border-bottom:1px solid rgba(255,255,255,.1); padding:8px 0; } .rev-g span { flex:1; font-size:14px; } .rev-g small { color:#aaa; }
+  .rev-g button { background:none; border:1px solid rgba(255,82,82,.5); color:#ff8a80; border-radius:10px; padding:6px 10px; }
   .t-precios { display:block; width:100%; margin:8px 0 2px; padding:13px; border-radius:14px; border:1px solid rgba(255,179,0,.55); background:rgba(255,179,0,.1); color:#ffb300; font:800 16px Inter,sans-serif; }
   .caja-sal span { font-weight:700; font-size:15px; }
   .sal-grupo { margin:10px 0 4px; }
@@ -635,7 +641,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <a class="opcion" href="#calc"><span class="ic" data-ico="calc"></span><span class="tx"><b>Calculadora</b><small>Revisar cálculos en terreno</small></span><span class="fl" data-ico="next"></span></a>
     <a class="opcion" href="#cuenta"><span class="ic" data-ico="bank"></span><span class="tx"><b>Cuenta bancaria &amp; contacto</b><small>Depósitos y WhatsApp</small></span><span class="fl" data-ico="next"></span></a>
   </div>
-  <div class="version"><span id="verApp">Versión 7.0</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
+  <div class="version"><span id="verApp">Versión 7.1</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
   <div class="autor">Aplicación creada por Byron Boyd</div>
 </section>
 
@@ -794,6 +800,7 @@ document.addEventListener('DOMContentLoaded', function () {
       <button id="btnPegar" data-ico="paste">Pegar</button>
       <button id="btnLimpiar" class="peligro" data-ico="trash">Limpiar</button>
     </div>
+    <button id="btnRevision" class="t-precios" style="color:#33ccff;border-color:rgba(51,204,255,.5);background:rgba(51,204,255,.08)">🔍 Revisión y mejora</button>
   </div>
   <div id="resultado"></div>
 </main>
@@ -804,6 +811,7 @@ document.addEventListener('DOMContentLoaded', function () {
 <script src="terreno.js"></script>
 <script src="conteo.js"></script>
 <script src="desh.js"></script>
+<script src="revision.js"></script>
 <script>
 (function () {
   var S = window.SumaPedidos;
@@ -950,12 +958,86 @@ document.addEventListener('DOMContentLoaded', function () {
     d.querySelector('button').onclick = function () { d.remove(); };
     document.body.appendChild(d);
   }
+  // ---------- Revisión y mejora: la app se revisa sola después de cada suma ----------
+  function lj(k, d) { try { var v = JSON.parse(leer(k)); return v === null || v === undefined ? d : v; } catch (e) { return d; } }
+  function correcciones() { return lj('suma_correcciones', {}); }
+  var revision = null;
   function sumar() {
     guardar('suma_entrada', entrada.value);
-    ultimo = S.sumar(entrada.value);
+    ultimo = S.sumar(entrada.value, { correcciones: correcciones() });
     mostrar(ultimo);
+    revisarSuma();
     avisoDobleCheck();
   }
+  function revisarSuma() {
+    if (!window.RevisionSuma || !ultimo) return;
+    revision = RevisionSuma.revisar(entrada.value, ultimo, S, lj('suma_aprobadas', {}));
+    var nC = Object.keys(correcciones()).length, b = document.createElement('div');
+    if (revision.problemas.length) {
+      b.className = 'guia'; b.style.cssText = 'font-size:19px;text-align:left;margin:0 0 12px';
+      b.innerHTML = '🔍 REVISIÓN INTERNA: ' + revision.problemas.length + (revision.problemas.length === 1 ? ' POSIBLE ERROR' : ' POSIBLES ERRORES') + '<div style="font-size:15px;font-weight:600;margin:6px 0 10px">La app volvió a leer las ' + revision.revisadas + ' líneas con productos y algo no coincide. Revíselo antes de cargar.</div><button class="prim" id="btnRevAbrir" style="background:#fff;color:#c62828;width:100%">Revisar y corregir</button>';
+    } else {
+      b.className = 'tarjeta'; b.style.cssText = 'border:1px solid rgba(102,187,106,.6);padding:12px 16px;margin:0 0 12px';
+      b.innerHTML = '<b style="color:#66bb6a">🔍 Revisión interna: ✅ todo cuadra</b><div class="mini">' + revision.revisadas + ' líneas con productos revisadas de nuevo, una por una' + (nC ? ' · ' + nC + ' correcciones guardadas aplicadas' : '') + '.</div>';
+    }
+    res.insertBefore(b, res.firstChild);
+    var ab = document.getElementById('btnRevAbrir'); if (ab) ab.onclick = abrirRevision;
+  }
+  var PRODS = ['Desh', 'Desh congelado', 'Desh Levo', 'Desh Bello', 'Desh congelado Agro', 'Salmón con', 'Tutro', 'Tutro congelado', 'Camarón', 'Camarón Jetro', 'Kanikama', 'Papa 7', 'Papa 12', 'Papa Gajo', 'Arroz', 'Churrasco', 'Bandejas', 'Palta'];
+  function abrirRevision() {
+    if (!entrada.value.trim()) { alert('Primero pegue la lista de pedidos y toque Sumar.'); return; }
+    if (!ultimo) sumar();
+    var f = document.createElement('div'); f.className = 'k-fondo'; f.id = 'revFondo';
+    function pintarR() {
+      var pr = revision ? revision.problemas : [], cor = correcciones(), h = '<div class="k-caja"><h3>🔍 Revisión y mejora</h3>';
+      h += '<p class="ayuda">La app vuelve a leer cada línea con otras reglas y compara con la suma. Si algo no coincide, usted dice cómo es lo correcto y la app lo guarda para las próximas sumas.</p>';
+      if (!pr.length) h += '<div class="tarjeta" style="border:1px solid rgba(102,187,106,.6);padding:12px"><b style="color:#66bb6a">✅ Todo cuadra</b><div class="mini">' + (revision ? revision.revisadas : 0) + ' líneas revisadas.</div></div>';
+      pr.forEach(function (p, i) {
+        h += '<div class="rev-it"><div class="rev-l">' + esc(p.linea) + '</div><div class="rev-p">⚠️ ' + esc(p.texto) + '</div>' +
+          (p.app && p.app.length ? '<div class="mini">La app: ' + p.app.map(function (x) { return esc(x.producto) + ' · ' + esc(RevisionSuma.cantTxt(x.cant)) + ' · ' + esc(x.cliente); }).join(' | ') + '</div>' : '') +
+          '<div class="rev-b"><button data-ok="' + i + '">✅ Está bien</button><button class="prim" data-co="' + i + '">✏️ Corregir</button></div><div class="rev-form" id="rf' + i + '"></div></div>';
+      });
+      var ks = Object.keys(cor);
+      h += '<h3 style="margin-top:16px;font-size:17px">Mejoras guardadas (' + ks.length + ')</h3>';
+      h += ks.length ? ks.map(function (k) { var c = cor[k]; return '<div class="rev-g"><span>' + esc(c.linea || k) + '<br><small>→ ' + (c.ignorar ? 'no se suma' : esc(c.cliente) + ' · ' + esc(c.producto) + ' · ' + esc(RevisionSuma.cantTxt(c.cant))) + '</small></span><button data-del="' + esc(k) + '">Quitar</button></div>'; }).join('') : '<div class="mini">Ninguna todavía.</div>';
+      h += '<div class="botones" style="margin-top:12px"><button id="revRep">📤 Enviar reporte</button></div><button class="luego" id="revX">Cerrar</button></div>';
+      f.innerHTML = h;
+      f.querySelector('#revX').onclick = function () { f.remove(); };
+      f.querySelector('#revRep').onclick = function () {
+        var t = '🔍 REVISIÓN DIVAL · Suma pedidos · ' + new Date().toLocaleString('es-CL') + '\n\nPosibles errores (' + pr.length + '):\n' + (pr.map(function (p) { return '• ' + p.linea + ' → ' + p.texto; }).join('\n') || '• ninguno') +
+          '\n\nCorrecciones guardadas (' + ks.length + '):\n' + (ks.map(function (k) { var c = cor[k]; return '• ' + (c.linea || k) + ' → ' + (c.ignorar ? 'no se suma' : c.cliente + ' · ' + c.producto + ' · ' + RevisionSuma.cantTxt(c.cant)); }).join('\n') || '• ninguna') + '\n\nLista:\n' + entrada.value;
+        if (window.Android && Android.compartir) Android.compartir(t); else if (navigator.share) navigator.share({ text: t }); else if (navigator.clipboard) { navigator.clipboard.writeText(t); alert('Reporte copiado'); }
+      };
+      Array.prototype.forEach.call(f.querySelectorAll('[data-ok]'), function (b) { b.onclick = function () { var p = pr[+b.dataset.ok], a = lj('suma_aprobadas', {}); a[p.clave] = true; guardar('suma_aprobadas', JSON.stringify(a)); rehacer(); }; });
+      Array.prototype.forEach.call(f.querySelectorAll('[data-del]'), function (b) { b.onclick = function () { var c = correcciones(); delete c[b.dataset.del]; guardar('suma_correcciones', JSON.stringify(c)); rehacer(); }; });
+      Array.prototype.forEach.call(f.querySelectorAll('[data-co]'), function (b) {
+        b.onclick = function () {
+          var i = +b.dataset.co, p = pr[i], a = (p.app && p.app[0]) || {}, c0 = a.cant || {}, q = p.leida || {};
+          var uni = c0.cajas ? 'cajas' : c0.kg ? 'kg' : c0.unid ? 'unid' : (q.u || (p.familia === 'Desh' || p.familia === 'Tutro' ? 'cajas' : 'kg'));
+          var val = q.v || c0.cajas || c0.kg || c0.unid || 1;
+          var prodIni = a.producto || (p.familia === 'Salmón' ? 'Salmón con' : p.familia) || 'Desh';
+          var ops = PRODS.slice(); if (ops.indexOf(prodIni) < 0) ops.unshift(prodIni);
+          var cont = f.querySelector('#rf' + i);
+          cont.innerHTML = '<label>Cliente</label><input class="rcC" value="' + esc(a.cliente || '') + '">' +
+            '<label>Producto</label><select class="rcP">' + ops.map(function (o) { return '<option' + (o === prodIni ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '<option value="__otro">Otro…</option></select><input class="rcPO" placeholder="Nombre del producto" hidden>' +
+            '<label>Cantidad</label><div style="display:flex;gap:8px"><input class="rcQ" inputmode="decimal" value="' + String(val).replace('.', ',') + '" style="flex:1"><select class="rcU" style="width:42%"><option value="cajas"' + (uni === 'cajas' ? ' selected' : '') + '>cajas</option><option value="kg"' + (uni === 'kg' ? ' selected' : '') + '>kg</option><option value="unid"' + (uni === 'unid' ? ' selected' : '') + '>unidades</option></select></div>' +
+            '<div class="botones"><button class="prim rcG">Guardar corrección</button></div><button class="luego rcN">No sumar esta línea</button>';
+          var sp = cont.querySelector('.rcP'), po = cont.querySelector('.rcPO'); sp.onchange = function () { po.hidden = sp.value !== '__otro'; };
+          cont.querySelector('.rcG').onclick = function () {
+            var cli = cont.querySelector('.rcC').value.trim(), pro = sp.value === '__otro' ? po.value.trim() : sp.value, v = parseFloat(cont.querySelector('.rcQ').value.replace(',', '.')), u = cont.querySelector('.rcU').value;
+            if (!cli || !pro || !(v > 0)) { alert('Complete cliente, producto y cantidad'); return; }
+            var cn = { kg: 0, cajas: 0, unid: 0 }; cn[u] = v;
+            var c = correcciones(); c[p.clave] = { linea: p.linea, cliente: cli, producto: pro, cant: cn, fecha: Date.now() }; guardar('suma_correcciones', JSON.stringify(c)); rehacer();
+          };
+          cont.querySelector('.rcN').onclick = function () { var c = correcciones(); c[p.clave] = { linea: p.linea, ignorar: true, fecha: Date.now() }; guardar('suma_correcciones', JSON.stringify(c)); rehacer(); };
+        };
+      });
+    }
+    function rehacer() { sumar(); var v = document.getElementById('dobleCheck'); if (v) v.remove(); pintarR(); }
+    if (!f.parentNode) document.body.appendChild(f);
+    pintarR();
+  }
+  document.getElementById('btnRevision').onclick = function () { if (entrada.value.trim()) sumar(); var v = document.getElementById('dobleCheck'); if (v) v.remove(); abrirRevision(); };
   // Aviso flotante: aparece cada vez que se suma; se cierra con la X
   function avisoDobleCheck() {
     var v = document.getElementById('dobleCheck'); if (v) v.remove();
@@ -2201,7 +2283,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   // ---------- Respaldo de clientes: automático (Android, carpeta Descargas), enviar y restaurar ----------
-  var CLAVES_RESP = ['clientes_db', 'alias_clientes', 'base_empresa', 'grupo_wa'], tResp = null;
+  var CLAVES_RESP = ['clientes_db', 'alias_clientes', 'base_empresa', 'grupo_wa', 'suma_correcciones', 'suma_aprobadas'], tResp = null;
   function armarRespaldo() {
     var d = {}; CLAVES_RESP.forEach(function (k) { var v = g(k, null); if (v != null) d[k] = v; });
     return JSON.stringify({ app: 'DIVAL', tipo: 'respaldo', version: 1, fecha: new Date().toISOString(), clientes: (d.clientes_db || []).length, datos: d });
