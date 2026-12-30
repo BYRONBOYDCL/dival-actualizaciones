@@ -67,8 +67,25 @@
   var RE_UNI = /^(k|kg|kgs|kilos?|cj|cjs|cajas?|un|unid|unidades?)$/i;
   function unidad(u) { u = norm(u || ''); if (!u) return null; if (u[0] === 'k') return 'kg'; if (u[0] === 'c') return 'cj'; return 'un'; }
 
+  // Fracciones y medias cajas ("1/2 desh", "1 1/2 desh", "½ desh", "2 y media desh", "media caja desh") → número decimal (corrección 30-12-2026)
+  function fracciones(t) {
+    var F = { '½': 0.5, '¼': 0.25, '¾': 0.75 };
+    return String(t)
+      .replace(/(\d+)\s*([½¼¾])/g, function (m, a, f) { return String(+a + F[f]); })
+      .replace(/[½¼¾]/g, function (f) { return String(F[f]); })
+      .replace(/(^|[^\d\/])(\d+)\s+([1-3])\/([2-4])(?![\d\/])/g, function (m, p, a, b, c) { return +b < +c ? p + String(+a + b / c) : m; })
+      .replace(/(^|[^\d\/.,])([1-3])\/([2-4])(?![\d\/])/g, function (m, p, b, c) { return +b < +c ? p + String(b / c) : m; })
+      .replace(/(\d+)\s+y\s+medi[oa]\b/gi, function (m, a) { return String(+a + 0.5); })
+      .replace(/(^|[\s(])medi[oa]\s+(cajas?|cjs?|desh|levo|trutro|tutro|tuto)\b/gi, function (m, p, w) { return p + '0.5 ' + w; });
+  }
   function procesar(texto, opciones) {
     opciones = opciones || {};
+    // media caja en Desh facturas = 0,5 caja (no 0,5 kg)
+    texto = String(texto).split(/\r?\n/).map(function (l) {
+      if (!/[½¼¾]|(^|[^\d\/])[1-3]\/[2-4](?![\d\/])|\by\s+medi[oa]\b|(^|[\s(])medi[oa]\s/i.test(l)) return l;
+      var f = fracciones(l);
+      return /\b(cjs?|cajas?)\b/i.test(f) ? f : f.replace(/(\d+(?:\.\d+)?)/, '$1 cj');
+    }).join('\n');
     var fusiones = {};
     String(opciones.fusiones || '').split(/\r?\n/).forEach(function (l) {
       var p = l.split('+').map(function (x) { return x.trim(); }).filter(Boolean);

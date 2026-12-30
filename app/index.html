@@ -635,7 +635,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <a class="opcion" href="#calc"><span class="ic" data-ico="calc"></span><span class="tx"><b>Calculadora</b><small>Revisar cálculos en terreno</small></span><span class="fl" data-ico="next"></span></a>
     <a class="opcion" href="#cuenta"><span class="ic" data-ico="bank"></span><span class="tx"><b>Cuenta bancaria &amp; contacto</b><small>Depósitos y WhatsApp</small></span><span class="fl" data-ico="next"></span></a>
   </div>
-  <div class="version"><span id="verApp">Versión 6.9</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
+  <div class="version"><span id="verApp">Versión 7.0</span> · <a href="#" id="lnkActualizar">Buscar actualización</a> · <a href="https://byronboydcl.github.io/dival-actualizaciones/" id="lnkDescargas">Descargar app</a></div>
   <div class="autor">Aplicación creada por Byron Boyd</div>
 </section>
 
@@ -823,6 +823,9 @@ document.addEventListener('DOMContentLoaded', function () {
       return;
     }
     var h = '<div class="titulo-final">🔴 RESULTADO FINAL VALIDADO 🔴</div>';
+    // Si alguna línea no se pudo leer, se avisa arriba en rojo (para que nada quede fuera de la suma sin que se note)
+    var faltan = r.noReconocidas.concat(r.sinPedido.map(function (x) { return '"' + x + '" (cliente sin productos)'; }));
+    if (faltan.length) h += '<div class="guia" style="font-size:20px;text-align:left">⚠️ ' + faltan.length + (faltan.length === 1 ? ' LÍNEA NO SE PUDO SUMAR' : ' LÍNEAS NO SE PUDIERON SUMAR') + ' — REVÍSELAS:<ul style="margin:8px 0 0 18px;font-size:16px;font-weight:600">' + faltan.map(function (x) { return '<li>' + nombre(x) + '</li>'; }).join('') + '</ul></div>';
     if (r.estrella) h += '<div class="estrella-aviso"><b>⭐ Solo clientes marcados con ⭐</b><span>Se sumaron ' + r.recibidos.length + (r.recibidos.length === 1 ? ' cliente' : ' clientes') + ' marcados. ' +
       (r.otraZona.length ? 'No incluidos (' + r.otraZona.length + '): ' + r.otraZona.map(nombre).join(', ') : 'Todos los clientes estaban marcados') + '.</span></div>';
     h += '<div class="tarjeta"><h2>Clientes</h2><div class="grande tres">' +

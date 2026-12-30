@@ -122,7 +122,9 @@
         else r.kg = v;
         break;
       case 'desh':
-        if (u === 'kg' || (!u && v % 1 !== 0)) r.kg = v; // con decimales ("Desh 21.73") es peso en kg
+        // con decimales ("Desh 21.73") es peso en kg; pero media caja o un cuarto ("2.5 desh", "1/2 desh", menos de 10) son cajas
+        var frac = Math.round((v % 1) * 100) / 100, mediaCaja = v < 10 && (frac === 0.5 || frac === 0.25 || frac === 0.75);
+        if (u === 'kg' || (!u && v % 1 !== 0 && !mediaCaja)) r.kg = v;
         else r.cajas = v; // "1 desh" = 1 caja de pollo
         break;
       case 'kanikama':
@@ -177,12 +179,15 @@
                'crema', 'laminado', 'laminada', 'porcion', 'porciones', 'porcionado', 'filete', 'filetes', 'grande', 'grandes', 'chico', 'chica',
                'mediano', 'mediana', 'kg', 'kilo', 'kilos', 'unidad', 'unidades', 'un'].concat(COLORES);
   var DIRS = {};   // direcciones que vienen escritas en la lista de pedidos, por cliente
+  // La palabra debe EMPEZAR con el producto: "almagro" no es "agro", "salmones" sí es salmón (corrección 30-12-2026)
+  var CLAVE_INI = new RegExp('^' + CLAVE.source);
+  function tieneClave(t) { return norm(t).split(/[^a-z0-9ñ]+/).some(function (w) { return w && CLAVE_INI.test(w); }); }
   function separarProductoCliente(t) {
     var pal = t.split(' '), i0 = -1;
-    for (var i = 0; i < pal.length; i++) if (CLAVE.test(norm(pal[i]))) { i0 = i; break; }
+    for (var i = 0; i < pal.length; i++) if (CLAVE_INI.test(norm(pal[i]))) { i0 = i; break; }
     if (i0 < 0) return { producto: t, cliente: '' };
     var j = i0 + 1;
-    while (j < pal.length && (MODIF.indexOf(norm(pal[j])) >= 0 || CLAVE.test(norm(pal[j])) || /^\d{1,2}[\/\-]\d{1,2}$/.test(pal[j]))) j++;
+    while (j < pal.length && (MODIF.indexOf(norm(pal[j])) >= 0 || CLAVE_INI.test(norm(pal[j])) || /^\d{1,2}[\/\-]\d{1,2}$/.test(pal[j]))) j++;
     // Una cantidad pegada al final del producto ("desh 21.63 21.46 bonsai") va con el producto
     while (j < pal.length && /^\d+(?:[.,]\d+)?(?:kgs?|k)?$/i.test(pal[j])) j++;
     var cli = pal.slice(0, i0).concat(pal.slice(j)).join(' ').trim();
@@ -216,9 +221,20 @@
     return t.split(/\s*[;+]\s*|\s*(?:(?<!\d),|,(?!\d))\s*|\s+y\s+/).filter(function (s) { return s.trim(); });
   }
 
+  // Fracciones y medias cajas ("1/2 desh", "1 1/2 desh", "½ desh", "2 y media desh", "media caja desh") → número decimal (corrección 30-12-2026)
+  function fracciones(t) {
+    var F = { '½': 0.5, '¼': 0.25, '¾': 0.75 };
+    return String(t)
+      .replace(/(\d+)\s*([½¼¾])/g, function (m, a, f) { return String(+a + F[f]); })
+      .replace(/[½¼¾]/g, function (f) { return String(F[f]); })
+      .replace(/(^|[^\d\/])(\d+)\s+([1-3])\/([2-4])(?![\d\/])/g, function (m, p, a, b, c) { return +b < +c ? p + String(+a + b / c) : m; })
+      .replace(/(^|[^\d\/.,])([1-3])\/([2-4])(?![\d\/])/g, function (m, p, b, c) { return +b < +c ? p + String(b / c) : m; })
+      .replace(/(\d+)\s+y\s+medi[oa]\b/gi, function (m, a) { return String(+a + 0.5); })
+      .replace(/(^|[\s(])medi[oa]\s+(cajas?|cjs?|desh|levo|trutro|tutro|tuto)\b/gi, function (m, p, w) { return p + '0.5 ' + w; });
+  }
   function sumar(entrada, opciones) {
     DIRS = {};
-    var lineas = String(entrada).split(/\r?\n/);
+    var lineas = fracciones(String(entrada)).split(/\r?\n/);
     var clientes = [], porCliente = {}, actual = null;
     var descontados = [], noReconocidas = [], encabezado = [], supuestos = [];
     var conteo = { leidas: 0, nombres: 0, sumadas: 0, descontadas: 0, encabezado: 0, sinReconocer: 0, notas: 0, duplicadas: 0 };
@@ -279,17 +295,17 @@
       if (conHora) {
         if (vistasConHora[huella]) { conteo.duplicadas++; supuestos.push('Mensaje repetido (misma hora y mismo texto), se contó una vez: "' + l + '"'); return; }
         vistasConHora[huella] = true;
-      } else if (/\d/.test(n) && CLAVE.test(n)) {
+      } else if (/\d/.test(n) && tieneClave(n)) {
         var h2 = (actual === null ? "" : actual) + "|" + clave(l);   // mismo texto bajo otro cliente no es duplicado
         if (vistasSinHora[h2]) revisar.push('"' + l + '" aparece repetida: se sumó dos veces. Si es un duplicado, bórrala.');
         vistasSinHora[h2] = true;
       }
 
       // Notas, saludos, pagos y mensajes del sistema: no son clientes ni productos.
-      if (!/\d/.test(n) && !CLAVE.test(n) && !EXCLUYE.test(l0) && esNota(n) && !/^[^:]{1,40}:\s*\S/.test(l)) { notas.push(l); conteo.notas++; return; }
+      if (!/\d/.test(n) && !tieneClave(n) && !EXCLUYE.test(l0) && esNota(n) && !/^[^:]{1,40}:\s*\S/.test(l)) { notas.push(l); conteo.notas++; return; }
 
       // Corrección ("son 3 desh no 2", "perdón, mejor 2 salmón"): reemplaza lo pedido antes de ese producto.
-      if (CORRIGE.test(n) && /\d/.test(n) && CLAVE.test(n)) {
+      if (CORRIGE.test(n) && /\d/.test(n) && tieneClave(n)) {
         agregar.corrige = true;
         l = l.replace(/\b(no|y no|en vez de|en lugar de)\s+\d+(?:[.,]\d+)?\s*(kgs?|kilos?|k|cjs?|cajas?|unidades?|unid|un)?\b.*$/i, '')
              .replace(/\b(son|eran|corrijo|corregir|correccion|corrige|cambio|cambiar|cambia|perdon|perdón|mejor|reemplaza|reemplazar|a)\b[:,]?/gi, ' ')
@@ -299,7 +315,7 @@
 
       // Varios productos con cantidad en una sola línea: "2 desh y 1 salmon bonsai", "3 desh, 2 salmon crunchy flo"
       var partes = l.split(/\s*(?:,|\+|;|\by\b)\s*(?=\d)/i);
-      if (partes.length > 1 && /^\d/.test(partes[0]) && partes.every(function (x) { return /^\d/.test(x) && CLAVE.test(norm(x)); })) {
+      if (partes.length > 1 && /^\d/.test(partes[0]) && partes.every(function (x) { return /^\d/.test(x) && tieneClave(norm(x)); })) {
         var ult = partes[partes.length - 1].match(/^(\d+(?:[.,]\d+)?)\s*(kgs?|kilos?|k|cjs?|cajas?|unidades?|unid|un)?\.?\s+(.+)$/i);
         var sepU = ult ? separarProductoCliente(ult[3]) : { cliente: '' };
         var kM = sepU.cliente ? cliente(sepU.cliente, false) : actual;
@@ -317,8 +333,8 @@
 
       // Formato "producto cantidad cliente": "desh 2 bonsai", "salmon 3 kg crunchy flo"
       var pc = l.match(/^([a-záéíóúñ][^\d]*?)\s+(\d+(?:[.,]\d+)?)\s*(kgs?|kilos?|k|cjs?|cajas?|unidades?|unid|un)?\.?\s+([a-záéíóúñ].*)$/i);
-      if (pc && CLAVE.test(norm(pc[1].split(' ')[0])) && !/\d/.test(pc[4]) &&
-          pc[4].split(' ').some(function (w) { return MODIF.indexOf(norm(w)) < 0 && !CLAVE.test(norm(w)); })) {
+      if (pc && tieneClave(norm(pc[1].split(' ')[0])) && !/\d/.test(pc[4]) &&
+          pc[4].split(' ').some(function (w) { return MODIF.indexOf(norm(w)) < 0 && !CLAVE_INI.test(norm(w)); })) {
         var kp = actual = cliente(pc[4], false);
         var rp = agregar(kp, pc[1] + ' ' + pc[2] + (pc[3] || ''), excl, l0);
         if (rp === 'sumada') conteo.sumadas++; else if (rp === 'descontada') conteo.descontadas++; else conteo.sinReconocer++;
@@ -327,7 +343,7 @@
 
       // Encabezado de precios: solo referencia, no se suma.
       if (/\$|\biva\b|\bprecios?\b|\bvalor(es)?\b/.test(n) ||
-          (!/\(\s*\d/.test(n) && (/^(lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/.test(n) || (/\b\d{1,3}\.\d{3}\b/.test(n) && !CLAVE.test(n) && !/\d\s*(kgs?|kilos?|k)\b/.test(n))))) { encabezado.push(l); conteo.encabezado++; actual = null; return; }
+          (!/\(\s*\d/.test(n) && (/^(lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/.test(n) || (/\b\d{1,3}\.\d{3}\b/.test(n) && !tieneClave(n) && !/\d\s*(kgs?|kilos?|k)\b/.test(n))))) { encabezado.push(l); conteo.encabezado++; actual = null; return; }
 
       var resultadoLinea = [];
 
@@ -337,7 +353,7 @@
       if (fq) {
         var resto = fq[3].replace(/^(de|del)\s+/i, '');
         var sep2;
-        if (CLAVE.test(norm(resto.split(' ')[0]))) sep2 = separarProductoCliente(resto);
+        if (CLAVE_INI.test(norm(resto.split(' ')[0]))) sep2 = separarProductoCliente(resto);
         else {
           var pal2 = resto.split(' ');
           sep2 = { producto: pal2[0], cliente: pal2.slice(1).join(' ') };
@@ -351,7 +367,7 @@
 
       // Formato "(250k) desh cong wester": cantidad entre paréntesis, luego producto y cliente.
       var par = l.match(/\(\s*(\d+(?:[.,]\d+)?\s*[a-zA-Z.]*)\s*\)/);
-      if (par && CLAVE.test(n)) {
+      if (par && tieneClave(n)) {
         var sinPar = (l.slice(0, par.index) + ' ' + l.slice(par.index + par[0].length)).replace(/\s+/g, ' ').trim();
         var sep = separarProductoCliente(sinPar);
         var kc = sep.cliente ? cliente(sep.cliente, false) : actual;
@@ -363,10 +379,10 @@
       }
 
       var dp = l.match(/^([^:]{1,40}):\s*(.+)$/);
-      if (dp && !CLAVE.test(norm(dp[1])) && CLAVE.test(norm(dp[2]))) {
+      if (dp && !norm(dp[1]).split(' ').some(function (w) { return CLAVE_INI.test(w); }) && tieneClave(norm(dp[2]))) {
         var k1 = actual = cliente(dp[1], false);
         separarItems(dp[2]).forEach(function (t) { resultadoLinea.push(agregar(k1, t, excl, l0)); });
-      } else if (!CLAVE.test(n) && !/^\d/.test(n) && !/\d\s*(kgs?|kilos?|cjs?|cajas?|unid|un)\b/.test(n)) {
+      } else if (!tieneClave(n) && !/^\d/.test(n) && !/\d\s*(kgs?|kilos?|cjs?|cajas?|unid|un)\b/.test(n)) {
         actual = cliente(l, excl); conteo.nombres++; return;
       } else {
         var pos = n.search(CLAVE);
